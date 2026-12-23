@@ -36,6 +36,10 @@ Generator previews run in temporary snapshots. Apply checks every path and expec
 
 ## Yuki
 
+The Python terminal maintains separate request history and a full export transcript. `system/chat_context.py` estimates request size, preserves recent complete turns, and compacts only older history. Before every terminal model call, the budget includes the system prompt and tool schemas, reserves output and safety space, and bounds injected cached source. Summaries use the existing Anthropic tool-checker model; provider failure falls back to a labeled transcript excerpt. A single oversized active turn is rejected with guidance. Source rereads refresh the cache; reset clears both histories. This terminal policy is separate from the desktop agent's bounded conversation.
+
+The terminal system prompt includes a catalog generated from the registered tool schemas. The desktop prompt likewise lists its actual callable tools and distinguishes trusted `rk` UI actions, Device Lab panels, and terminal-only voice/context features from agent tool access.
+
 `main/engineer-agent.ts` limits work to seven model turns and sixteen tool calls. Tools read source, validate locally, preview generators, and propose complete file contents. They do not run shell commands or apply proposals. The UI provides a before/after review and explicit Apply action; hash checks apply to model proposals too.
 
 Requests use Anthropic's fixed HTTPS Messages API endpoint. Keys are read from the environment / root `.env` or OS-encrypted main-process preferences; the renderer receives status only. Provider error bodies are not echoed. Stop aborts the provider and pending read/preview calls. Conversations remain in memory and are cleared on project change or user reset.

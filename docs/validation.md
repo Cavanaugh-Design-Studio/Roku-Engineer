@@ -1,19 +1,21 @@
-# Validation record — 2026-12-22
+# Validation record
 
 This is a local development build, with separate release gates. Checks ran on Windows using Node 24.22.0, Python 3.13.7, and Electron 44.9.1.
+
+The terminal and user-guide update passed the full `npm run verify` sequence on 2026-12-23: workspace typechecks, retained unit tests, 33 Python tests, 13 agent/runtime tests, desktop compilation, API/relay checks, 12 real Electron workflows, and compiled MCP/relay smoke. Guide checks also resolved every local link and contents anchor, checked npm script names, and confirmed coverage of every voice-command alias.
 
 | Check | Result |
 | --- | --- |
 | Full workspace typecheck | Passed across platform, device API, MCP, network inspector, cloud client, Electron, renderer, scripts, relay, and experimental renderer |
 | Retained device / protocol unit tests | 247 passed: API 126, network inspector 75, cloud client 46 |
-| Python workspace & RSG 2.0 tests | 16 passed (includes `rsg2`/`rsg2-hybrid` scaffolds, pitfall checks, `.roku/` exclusions, and all 12 generators) |
+| Python workspace, RSG 2.0, and terminal tests | 33 passed: 16 workspace/RSG tests plus 17 voice, context compression, tool protocol, transcript, and prompt tests |
 | Agent, Python-child & `rk-runner` TS tests | 13 passed (includes RSG 2.0 guardrails, loopback `.roku/rk-server.json` probe, allowlist enforcement) |
 | Desktop bundle | Passed; main/preload, workers, 194 renderer modules (including `rsg2-tools-panel.js`), and shared resources compiled |
 | Desktop maintenance checks | Passed: artifact identity, remembered connections, cloud-account pruning, documentation versions, updater error classification |
 | CLI import and command help | Passed; command identity is `roku-engineer` |
 | Compiled MCP stdio | 57 tools (36 bespoke + 21 op-backed), 4 resources, 3 prompts; Action Script validation & RSG 2.0 SDK tool parity passed across all 6 locales |
 | Compiled HTTP relay | Health, missing-token rejection, configured-token acceptance passed; zero device commands sent |
-| Real Electron source workflow | 12 workflow checks passed; no captured renderer errors (from 2026-10-20 baseline) |
+| Real Electron source workflow | 12 workflow checks passed; no captured renderer errors (re-run 2026-12-23, including 25 native window/view combinations and zoom checks) |
 | Unsigned Windows folder package | Built with native dependency rebuild disabled; packaged launch and channel creation checked (2026-10-20 baseline) |
 | Native window controls | Six checks passed in both source and packaged app: workspace / lab maximize-restore, F11 fullscreen, and fullscreen exit by F11 or the restore button (2026-10-20 baseline) |
 
@@ -26,6 +28,8 @@ The packaged application check launches `Roku Engineer Studio.exe`, verifies app
 Window-control checks use real Electron window state and native `webContents.sendInputEvent` keyboard input. Both workspace and lab return to the original 1280 × 800 bounds after maximize / restore and fullscreen exit. Fullscreen updates the restore icon, and the top-right restore button can exit fullscreen. Repeat Windows packaging now replaces the previous unpacked output rather than silently retaining a stale executable.
 
 Evidence is generated under `artifacts/` (ignored by Git): `studio-qa/report.json`, screenshots, `transport-smoke.json`, and `packaged-smoke.json`. Representative workspace screenshots are checked in under `docs/images/`.
+
+Terminal voice recognition, TTS playback, and live Anthropic summary quality remain separate acceptance checks. Terminal tests use mocked speech and provider responses, verify batching and continuation tool IDs, force context compression, and test summary failure fallback plus transcript retention.
 
 ## Dependency gate
 

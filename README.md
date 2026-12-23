@@ -91,6 +91,8 @@ Project authoring, generators, validation, and packaging work without an AI key.
 
 The original terminal remains available through `python roku_engineer.py`, including voice mode, Tavily research, automode, and its tool catalog. Configure services using `example.env`. See the [terminal guide](docs/terminal-guide.md) and [user guide](userguide.md).
 
+In terminal voice mode, say **“voice help”** for commands such as **“mute Yuki”**, **“repeat last response”**, **“context status”**, and **“compress chat”**. Older chat turns compress automatically as requests grow; recent tool exchanges stay intact, and **“save chat”** exports the full transcript until reset. Set `YUKI_CONTEXT_TOKENS` to a budget supported by your chosen model. Summarization uses the configured Anthropic tool-checker model and falls back to a labeled transcript excerpt if unavailable.
+
 ## CLI, MCP, and remote labs
 
 ```bash

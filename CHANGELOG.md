@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — Terminal voice and context improvements
+
+- Expand voice/text controls for help, speech, repeating replies, cached files, context status, compression, and saving conversation; preserve dictated casing and bound recording length.
+- Automatically compress older terminal turns before requests exceed the configured context budget, retain recent complete tool exchanges, bound cached-source injection, and preserve the full save-chat transcript until reset.
+- Use provider continuation summaries with a labeled local fallback, account for summary usage, and reject oversized active turns without silent truncation.
+- Batch tool results correctly, support follow-up tool calls, and keep the existing edit-retry workflow within bounded rounds.
+- Generate Yuki's runtime tool catalog from registered tools, expose the five existing RSG 2.0 generators and TypeScript linter to terminal chat, and clarify desktop/terminal capabilities.
+- Rewrite the user guide for the desktop workspace, RSG build/trust workflow, both CLIs, all voice aliases, context budgeting and exports, Device Lab, MCP, recovery, and troubleshooting; synchronize terminal setup examples.
+
 ## Unreleased — RSG 2.0 SDK Foundation
 
 - Add RSG 2.0 SDK (Roku OS 16.0+ TypeScript/TSX on Hermes + SolidJS) project detection (`brightscript`, `rsg2`, `rsg2-hybrid`) across `engineer_bridge.py`, `roku_engineer.py`, and Engineer Workspace.

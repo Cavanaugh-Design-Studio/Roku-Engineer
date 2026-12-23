@@ -1,16 +1,32 @@
-# 🚀 Roku Engineer — AI-Powered Roku Channel Builder
+# Roku Engineer Terminal Reference
 
-[![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
-[![Claude Sonnet 5.6](https://img.shields.io/badge/AI-Claude%20Sonnet%205.5-orange.svg)](https://www.anthropic.com/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Roku OS 14/15/16](https://img.shields.io/badge/Roku%20OS-14%2F15%2F16-purple.svg)](https://developer.roku.com/)
-[![SGDEX](https://img.shields.io/badge/SGDEX-Supported-green.svg)](https://developer.roku.com/docs/developer-program/libraries/sgdex/sgdex-guide.md)
-
-> **Yuki** — Your AI-powered Roku development companion. Built with Claude Sonnet 5.5 and tuned for modern Roku OS 14/15/16, SGDEX, and certification-ready channel production.
-
----
+For current installation, desktop/RSG workflows, voice, context settings, MCP, and troubleshooting, start with the [complete user guide](../userguide.md). This page keeps terminal feature examples and a focused command reference.
 
 ## 🌟 Overview
+
+### Voice and long-chat controls
+
+Enter `voice`, then say a command by itself. These exact phrases also work at the text prompt; other speech remains a normal request to Yuki. Recognition preserves the case of project names, paths, and dictated code.
+
+| Command | Behavior |
+| --- | --- |
+| `voice help` / `show voice commands` | List local commands |
+| `show help` / `show menu` | Display help or the smart menu |
+| `enable speech` / `unmute Yuki` | Enable spoken replies |
+| `mute Yuki` / `disable speech` | Disable spoken replies |
+| `repeat last response` / `say that again` | Repeat Yuki's latest visible reply |
+| `show token usage` / `context status` | Show session usage and estimated current input |
+| `list cached files` | List cached source paths |
+| `compress chat` / `compress conversation` / `compact chat` | Compress older turns now |
+| `save chat` / `save conversation` | Export the full transcript, including turns compressed out of requests |
+| `reset conversation` / `reset code editor` | Clear chat and caches, or only editor memory |
+| `switch to text` / `exit voice mode` | Return to typing |
+
+The terminal estimates serialized request size before every chat/tool continuation. `YUKI_CONTEXT_TOKENS` defaults to **200,000 as a local budget**, reserving `MAX_OUTPUT_TOKENS` (default 64,000) and a 4,096-token safety margin. This setting does not enable a larger model context window. Use values supported by your model/account. Token estimates are not billing counts.
+
+When history approaches 80% of the remaining history budget, the terminal summarizes older turns using `TOOLCHECKERMODEL`, preserving goals, constraints, file paths, outcomes, and pending work. It keeps up to four recent turns and never splits tool-call/result exchanges. Cached source injection is bounded; omitted or changed files can be reread. A summary failure uses an explicitly labeled bounded transcript excerpt. Compression is lossy; use saved transcripts and reread source for exact details. A single oversized active turn is rejected locally with guidance instead of silently truncating the current request. Summarization is an additional provider call; its usage appears in `context status`.
+
+Full transcripts stay in memory until `reset conversation` or application exit. `save chat` uses unique timestamped Markdown filenames. This automatic compression applies to the Python terminal; the desktop workspace retains its separate bounded chat flow.
 
 Roku Engineer transforms the Roku channel development experience. Instead of navigating boilerplate, certification docs, and architecture patterns manually, you describe what you want — Yuki builds it.
 
@@ -43,7 +59,7 @@ From a basic SceneGraph app to a full **SVOD/AVOD channel** with deep linking, c
 
 ### Prerequisites
 
-- Python 3.8+
+- Python 3.10+
 - Windows, macOS, or Linux
 - Internet connection for AI and search features
 
@@ -52,7 +68,7 @@ From a basic SceneGraph app to a full **SVOD/AVOD channel** with deep linking, c
 1. **Clone the Repository**
 
    ```bash
-   git clone <repository-url>
+   git clone https://github.com/Cavanaugh-Design-Studio/Roku-Engineer.git
    cd Roku-Engineer
    ```
 
@@ -67,20 +83,20 @@ From a basic SceneGraph app to a full **SVOD/AVOD channel** with deep linking, c
    Copy `example.env` to `.env` and fill in your keys:
 
    ```env
-   # Required
+   # Required for AI chat; Tavily is needed only for search
    ANTHROPIC_API_KEY=your_claude_api_key_here
    TAVILY_API_KEY=your_tavily_api_key_here
 
    # Optional: Text-to-Speech (ElevenLabs)
    ELEVEN_LABS_API_KEY=your_elevenlabs_api_key_here
    VOICE_ID=your_preferred_voice_id
-   MODEL_ID=eleven_monolingual_v1
+   MODEL_ID=your-supported-speech-model-id
 
    # AI Model Overrides (Optional)
-   MAINMODEL=claude-sonnet-5-5
-   TOOLCHECKERMODEL=claude-sonnet-5-5
-   CODEEDITORMODEL=claude-sonnet-5-5
-   CODEEXECUTIONMODEL=claude-sonnet-5-5
+   MAINMODEL=your-supported-model-id
+   TOOLCHECKERMODEL=your-supported-model-id
+   CODEEDITORMODEL=your-supported-model-id
+   CODEEXECUTIONMODEL=your-supported-model-id
    ```
 
 4. **Launch**
@@ -334,10 +350,10 @@ You: Automode: Build a complete AVOD channel with grid navigation, deep linking,
 
 ```env
 ANTHROPIC_API_KEY=         # Required — Claude AI
-TAVILY_API_KEY=            # Required — Web research
+TAVILY_API_KEY=            # Optional — Web research
 ELEVEN_LABS_API_KEY=       # Optional — Voice TTS
 VOICE_ID=                  # Optional — ElevenLabs voice
-MAINMODEL=claude-sonnet-5-5
+MAINMODEL=your-supported-model-id
 MAX_CONTEXT_TOKENS=1000000  # 1M token context window
 MAX_CONTINUATION_ITERATIONS=25
 THINKING_EFFORT=high          # high (default) | medium | low

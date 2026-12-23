@@ -80,6 +80,9 @@ test('RSG 2.0 agent context includes guardrails and proposes rsg2_* generators',
       const body = JSON.parse(String(init?.body));
       assert.match(body.system, /@roku-sdk\/solid/);
       assert.match(body.system, /RSG 2\.0/);
+      for (const tool of body.tools) assert.ok(body.system.includes(tool.name));
+      assert.match(body.system, /separate user-operated surfaces/);
+      assert.match(body.system, /not additional callable agent tools/);
       if (turn++ === 0) return response([{ type: 'tool_use', id: 'g1', name: 'propose_generator', input: { generator: 'rsg2_flexgrid' } }]);
       return response([{ type: 'text', text: 'Proposed FlexGrid shelf.' }]);
     },

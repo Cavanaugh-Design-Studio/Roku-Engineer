@@ -1,755 +1,512 @@
-# 📚 Roku Engineer User Guide
+# Roku Engineer User Guide
 
-**Complete guide to using the AI-powered Roku development assistant**
+Roku Engineer combines a desktop channel workspace, a device lab, a conversational Python terminal, a device-control CLI, and an MCP server. This guide covers the current source implementation, including RSG 2.0 support, expanded voice commands, and automatic terminal chat compression.
 
----
+## Contents
 
-## 📋 Table of Contents
+1. [Choose an interface](#choose-an-interface)
+2. [Install and launch](#install-and-launch)
+3. [Configure Yuki and services](#configure-yuki-and-services)
+4. [Use Engineer Workspace](#use-engineer-workspace)
+5. [Build an RSG 2.0 project](#build-an-rsg-20-project)
+6. [Work with Yuki](#work-with-yuki)
+7. [Use the Python terminal](#use-the-python-terminal)
+8. [Voice input and spoken replies](#voice-input-and-spoken-replies)
+9. [Manage long conversations](#manage-long-conversations)
+10. [Use Device Lab](#use-device-lab)
+11. [Automate with the device CLI](#automate-with-the-device-cli)
+12. [Connect an MCP host](#connect-an-mcp-host)
+13. [Remote labs and cloud devices](#remote-labs-and-cloud-devices)
+14. [Save and recover your work](#save-and-recover-your-work)
+15. [Troubleshooting](#troubleshooting)
+16. [Verify and build](#verify-and-build)
 
-1. [Getting Started](#getting-started)
-2. [Interface Overview](#interface-overview)
-3. [Core Features](#core-features)
-4. [Project Management](#project-management)
-5. [Development Workflow](#development-workflow)
-6. [Advanced Features](#advanced-features)
-7. [Voice Interface](#voice-interface)
-8. [Troubleshooting](#troubleshooting)
-9. [Best Practices](#best-practices)
-10. [Examples & Tutorials](#examples--tutorials)
+## Choose an interface
 
----
+| Interface | Start it | Use it for |
+| --- | --- | --- |
+| Engineer Workspace | `npm start` | Create/open channels, edit source, review integrations and Yuki proposals, run checks, export reports |
+| Device Lab | Switch to **Device Lab** in the desktop title bar | Discovery, remote control, sideloading, console/debugger, network inspection, Action Scripts, SDK diagnostics |
+| Python terminal | `python roku_engineer.py` | Conversational development, voice, web research, automode, automatic chat compression |
+| Device CLI | `npm run roku-engineer -- --help` | Scriptable device operations and offline Action Script validation |
+| MCP server | Configure an MCP host; keep the desktop running for live tools | Device operations, reviewed scripts, debugger/network access, RSG SDK actions |
 
-## 🚀 Getting Started
+The two CLIs serve different purposes. Voice and conversation compression belong to the **Python terminal**. The Node `roku-engineer` CLI performs device operations; it does not start Yuki chat.
 
-### First Time Setup
+Offline workspace authoring and local checks need neither a Roku nor an AI key. Device operations, AI chat, research, speech, and cloud connections need their respective prerequisites.
 
-1. **Install Prerequisites**
+## Install and launch
 
-   ```bash
-   # Ensure Python 3.8+ is installed
-   python --version
-   
-   # Install required packages
-   pip install -r requirements.txt
-   ```
+### Requirements
 
-2. **Configure API Keys**
+| Requirement | Needed for |
+| --- | --- |
+| Node.js 24.17+ and npm | Desktop, device CLI, MCP, relay |
+| Python 3.10+ and `requirements.txt` dependencies | Authoring engine and Python terminal; Python 3.13 is covered by local verification |
+| Reachable developer-mode Roku and developer password where required | Hardware debugging, screenshots, sideloading, performance inspection |
+| pnpm and project SDK dependencies | RSG compilation and tools; generated starters target Node 24+, pnpm 11, and Roku OS 16.0+ |
+| Microphone permissions and PyAudio/PortAudio support | Terminal speech input |
+| Java 21+ and analyzer runtime | Official static-analysis launcher |
 
-   Create a `.env` file in the project root:
+Generated code's target versions are starting assumptions. Check your actual SDK and firmware before deploying a channel.
 
-   ```env
-   # Required Keys
-   ANTHROPIC_API_KEY=your_claude_api_key_here
-   TAVILY_API_KEY=your_tavily_api_key_here
-   
-   # Optional: Voice Features
-   ELEVEN_LABS_API_KEY=your_elevenlabs_key
-   VOICE_ID=your_voice_id
-   ```
+### Install from source
 
-3. **Launch the Application**
-
-   ```bash
-   python roku_engineer.py
-   ```
-
-### Understanding the AI Assistant
-
-**Meet Yuki** - Your AI development companion:
-
-- **Personality**: Expert Roku developer with deep BrightScript knowledge
-- **Capabilities**: Project creation, code review, debugging, research, device interaction
-- **Specialization**: Modern Roku OS 14/15/16 standards and certification
-- **Communication**: Natural conversation with technical expertise
-
----
-
-## 🖥️ Interface Overview
-
-### Main Interface Elements
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│ 🚀 Roku Engineer - AI Development Assistant                │
-├─────────────────────────────────────────────────────────────┤
-│ [Voice: OFF] [Automode: OFF] [Tokens: 1,234]              │
-├─────────────────────────────────────────────────────────────┤
-│                                                             │
-│ Yuki: Hello! I'm ready to help with your Roku project.     │
-│                                                             │
-│ You: _                                                      │
-└─────────────────────────────────────────────────────────────┘
+```bash
+git clone https://github.com/Cavanaugh-Design-Studio/Roku-Engineer.git
+cd Roku-Engineer
+npm ci
+python -m pip install -r requirements.txt
+npm start
 ```
 
-### Status Indicators
+Run repository npm commands from the root directory. `npm ci` builds shared libraries, including the device API and MCP bundle. `npm start` builds and opens the desktop.
 
-- **🟢 Green**: Success, completed operations
-- **🟡 Yellow**: In progress, warnings
-- **🔴 Red**: Errors, failed operations
-- **🔵 Blue**: Information, guidance
+For an isolated Python environment on Windows:
 
-### Command Types
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe roku_engineer.py
+```
 
-1. **Direct Commands**: Specific requests (`create project`, `review code`)
-2. **Conversational**: Natural language questions
-3. **Voice Commands**: Spoken instructions (when voice mode enabled)
-4. **System Commands**: Mode changes (`automode`, `voice mode`)
+On macOS/Linux use `.venv/bin/python`. The desktop detects the repository's `.venv`; you can instead select an interpreter in **Workspace settings** or set `ROKU_ENGINEER_PYTHON` for the desktop engine.
 
----
+If Electron's runtime is missing, check whether package-manager policy blocked installation. The repository supports `node node_modules/electron/install.js` to install the runtime. If PyAudio requires native headers, complete your platform's PortAudio/PyAudio setup and retry dependency installation.
 
-## 🎯 Core Features
+### Find your way around
 
-### 1. Project Creation
+![Engineer Workspace overview](docs/images/engineer-overview.png)
 
-**Create New Roku Channel**
+The sidebar contains **Overview**, **Project editor**, **Integrations**, **Readiness**, and **Workspace settings**. Development shortcuts open Device Lab, Action Scripts, BrightScript Fiddle, static analysis, and MCP settings.
+
+Use the top-right maximize/restore button to fill the desktop. On Windows/Linux, **F11** enters/exits fullscreen; the restore button can also exit fullscreen. Use **Yuki** to collapse or reopen the assistant. In compact windows it opens as a drawer; closing it gives the editor more space.
+
+## Configure Yuki and services
+
+### Desktop settings
+
+Open **Workspace settings**, enter an Anthropic model ID available to your account, enter an API key, and choose **Save settings**. Leave the key blank to retain a saved key. Select a Python executable if automatic detection is unsuitable, then use **Test Python connection**.
+
+Saved desktop keys use OS encrypted storage; the renderer receives availability rather than the saved key. If secure storage is unavailable, use an environment key. Removing a saved key does not remove an environment key that remains configured.
+
+### Environment configuration
+
+Copy `example.env` to `.env` in the repository root. Keep real values out of Git. For example:
+
+```dotenv
+ANTHROPIC_API_KEY="replace-with-your-key"
+MAINMODEL="your-chat-model-id"
+TOOLCHECKERMODEL="your-tool-checker-model-id"
+CODEEDITORMODEL="your-code-editor-model-id"
+CODEEXECUTIONMODEL="your-code-analysis-model-id"
+THINKING_EFFORT="high"
+YUKI_CONTEXT_TOKENS="200000"
+MAX_OUTPUT_TOKENS="64000"
+```
+
+Choose model IDs and limits supported by your account rather than assuming an example grants access.
+
+| Setting | Purpose |
+| --- | --- |
+| `ANTHROPIC_API_KEY` | Yuki's requests; local authoring tools work without it |
+| `MAINMODEL` | Terminal chat model; desktop fallback when no workspace model is saved |
+| `TOOLCHECKERMODEL` | Terminal tool continuations and older-chat summaries |
+| `CODEEDITORMODEL` | Terminal delegated editing |
+| `CODEEXECUTIONMODEL` | Terminal code-analysis requests |
+| `THINKING_EFFORT` | `high`, `medium`, or `low` for model IDs recognized by the terminal's adaptive-thinking support |
+| `YUKI_CONTEXT_TOKENS` | Terminal local context-budget policy |
+| `MAX_OUTPUT_TOKENS` | Terminal main/tool-continuation output allowance and context reserve |
+| `TAVILY_API_KEY` | Optional terminal research |
+| `ELEVEN_LABS_API_KEY`, `VOICE_ID`, `MODEL_ID` | Optional terminal spoken replies |
+| `ROKU_ENGINEER_PYTHON` | Desktop interpreter override |
+
+Restart the terminal after changing `.env`. Saved desktop model/Python settings take precedence over environment fallbacks. The terminal loads `.env` through python-dotenv; launch from the repository root for predictable configuration. Packaged apps show their engine folder in Workspace settings; configure that installation instead of assuming it reads the source checkout's `.env`.
+
+Chat messages and files supplied to Yuki go to Anthropic. Terminal recognition sends captured audio to Google's speech service. Spoken replies send text to ElevenLabs; search queries go to Tavily. Configure the services you intend to use, and keep credentials out of source and chat.
+
+## Use Engineer Workspace
+
+### Create or open a channel
+
+Choose **Create a channel**, enter its name/template, and select a parent folder. Or choose **Open project** and select an existing directory.
+
+| Template | Starting point |
+| --- | --- |
+| SceneGraph / `basic` | Classic BrightScript/XML |
+| Content grid / `grid` | Classic browsing-grid channel |
+| SGDEX / `sgdex` | SGDEX channel; install the official SGDEX components separately |
+| RSG 2.0 TypeScript / `rsg2` | TypeScript/TSX SDK starter |
+| RSG 2.0 Hybrid / `rsg2-hybrid` | TypeScript/TSX and classic component interoperability |
+
+Creation scaffolds files/assets; it does not install SDK dependencies or certify the channel. Switching projects clears workspace chat and pending proposals. Respond to unsaved-change prompts before switching or closing.
+
+### Edit and save
+
+![Project editor](docs/images/engineer-editor.png)
+
+Open **Project editor**, filter/select a source path, edit it, and use the file-check action for local lint feedback. Save using the editor control or **Ctrl/Cmd+S**. **Ctrl/Cmd+K** opens the command palette for navigation and file search. Badges identify BrightScript, XML, TypeScript, TSX, and YAML.
+
+Desktop source access is restricted to the selected project. Hidden files and unsupported types are excluded; symlink escapes are rejected. Enumeration caps are 2,000 text files and 40 MB total, with a 2 MB per-file editor limit. Tooling/output folders such as `.roku/`, `node_modules/`, `dist/`, and `dist-dev/` are omitted.
+
+Saves check the file's previously read hash. If another application changed it, retain your draft, refresh/reread, and reconcile it. Previous bytes are retained under `.engineer/history/<backup-id>/`; recovery is manual.
+
+### Preview integrations
+
+Open **Integrations**, select a generator, and review before/after files. **Apply** writes the reviewed changes; canceling leaves the project unchanged.
+
+| BrightScript integrations | RSG 2.0 integrations |
+| --- | --- |
+| Memory monitoring | AnchorNode bridge |
+| Deep-link routing | FlexGrid shelf |
+| Content feed task | Focus/modal navigation |
+| RAF advertising | DCL host setup |
+| Roku Pay | Testing Library suite |
+| WebSocket task | |
+| Server-sent events | |
+
+![Review proposed file changes](docs/images/engineer-review.png)
+
+These are scaffolds. Supply feed URLs, backend behavior, entitlement rules, assets, and dependencies. Check API support on your firmware and test the resulting channel on hardware.
+
+### Check, export, and package
+
+In **Readiness**, choose **Run project checks**, resolve errors, and review warnings. **Export report** saves Markdown through a native save dialog. For a classic channel, choose **Build channel ZIP**, then **Show ZIP** to reveal it.
+
+ZIPs go under `.engineer/artifacts/` and show a SHA-256 hash. Packaging excludes hidden files, environment/private-key formats, symlinks, tooling caches, and previous archives. Inspect the artifact before sharing it; a file filter cannot identify every possible secret.
+
+Local checks are heuristic. Use **Static analysis** for the official-tool launcher, and validate on representative devices before submission. The analyzer needs its own Java/runtime setup.
+
+## Build an RSG 2.0 project
+
+### Starter workflow
+
+1. Create an **RSG 2.0 TypeScript** or **RSG 2.0 Hybrid** channel.
+2. Review `package.json`, `pnpm-workspace.yaml`, `roku-config.ts`, and source.
+3. Open **Readiness** and choose **Trust project** when ready to run that project's tooling.
+4. Run **pnpm install**, **rk gen-types**, **Typecheck**, then **rk build**.
+5. Inspect output and use the SDK-generated deployment artifact for sideloading.
+
+Trust is required because dependency installation and project-local executables can run project code. Trust is saved for that path in desktop preferences; Yuki cannot silently grant it. A missing `rk` binary usually means the selected project's SDK dependencies have not been installed.
+
+Starters contain `src/` TypeScript/TSX, component-host files, `pkg/` channel sources/assets, and SDK configuration. Hybrid starters include a classic component. `rk gen-types` supplies declarations for imported XML components.
+
+### SDK checks
+
+The local checker looks for `@roku-sdk/solid` usage, conflicting Node types in `tsconfig.json`, logger settings in `buildVariables`, missing FlexGrid peers, DCL module-registry setup, and in-app ECP patterns. These text checks do not compile or execute the SDK.
+
+Keep `.roku/` machine-local state and developer passwords, dependencies, and generated output out of Git. The workspace omits these directories; ensure your channel's own ignore rules cover them too.
+
+### Packaging limitation
+
+The workspace rejects RSG packaging until `dist/` or `dist-dev/` exists. Its general-purpose ZIP action still archives the project tree while excluding tooling/build directories; it does **not** automatically select or normalize the SDK's compiled bundle. Use the artifact generated by `rk build` for actual RSG deployment. Inspect its manifest and runtime files before sideloading.
+
+## Work with Yuki
+
+### Desktop assistant
+
+Open a project, configure a model/key, and type in the Yuki panel:
 
 ```text
-You: Create a new streaming video channel called "MovieStream"
-
-Yuki: I'll create a complete Roku channel structure for MovieStream...
+Review this channel's launch flow and suggest improvements to deep-link handling.
 ```
 
-**What Happens:**
+The desktop agent can read source, validate locally, preview generators, and propose complete files. Review a proposal, then choose **Apply** if appropriate. A proposal is not an applied change. **Stop** cancels an investigation; the assistant reset control clears conversation.
 
-- Project folder structure created
-- Manifest file with Roku OS 14/15/16 standards
-- Main.brs entry point with memory monitoring and deep link handling
-- SceneGraph components
-- Accessibility compliance setup
+Its loop is bounded to seven model turns and sixteen tool calls, with bounded recent message history. It does not use the terminal's automatic summaries. Desktop model settings do not enable terminal speech services.
 
-### 2. Code Development
+### Terminal assistant
 
-**Generate BrightScript Code**
+The Python terminal has broader tools: direct file writes, delegated edits, shell commands, generators, local validation, research, and device helpers. It is not confined to the desktop selected-project sandbox or review-before-Apply workflow. Use explicit paths and review changes in Git.
+
+The terminal prompt builds its tool catalog from the registered tools. This includes the five RSG generators and `lint_rsg_typescript`, plus classic project/component creation, integrations, checks, packaging, and diagnostics. Project creation accepts `basic`, `grid`, `sgdex`, `rsg2`, and `rsg2-hybrid`.
+
+## Use the Python terminal
+
+Launch `python roku_engineer.py` from the repository root. Use natural-language requests with a concrete project path:
 
 ```text
-You: Create a video player component with HDR support
-
-Yuki: I'll create a modern video player component with HDR capabilities...
+Read C:/work/MyChannel/source/main.brs and explain its launch handling.
+Create an rsg2-hybrid project named DemoChannel under C:/work.
+Run local validation on C:/work/MyChannel and explain unresolved warnings.
+Generate an RSG 2.0 focus-navigation scaffold in C:/work/DemoChannel.
 ```
 
-**Features:**
+These are AI requests, not shell subcommands. Replace example paths with your own; the model chooses the appropriate registered tools.
 
-- Modern BrightScript syntax
-- SceneGraph XML components
-- Performance optimization
-- Error handling
-- Accessibility support
+### Local controls
 
-### 3. Code Review & Analysis
+Enter commands as standalone phrases:
 
-**Review Existing Code**
+| Command | Result |
+| --- | --- |
+| `help` or `?` | Show help |
+| `show menu` | Show the smart menu |
+| `display interactive menu` | Open guided development menus |
+| `voice` | Enter speech input |
+| `test voice` | Run speech-input test mode |
+| `image` | Prompt for an image path and question |
+| `automode 5` | Start up to five iterations, then enter the initial goal |
+| `save chat` | Export a timestamped Markdown transcript in the current directory |
+| `reset` / `reset conversation` | Clear conversation, transcript, counters, cached files, and editor memory |
+| `reset code editor` | Clear only delegated editor memory |
+| `11labs on` / `11labs off` | Enable/disable spoken replies |
+| `context status` | Show current input estimate, budget, compression count, cached files, and summary usage |
+| `compress chat` | Compact older turns now when useful |
+| `exit` | Leave the terminal |
 
-```text
-You: Review my main.brs file for performance issues
+### Automode
 
-Yuki: I'll analyze your main.brs file for optimization opportunities...
+`automode` defaults to 25 iterations; `automode 5` requests a smaller limit. Enter the initial goal when prompted. The terminal can ask for the next iteration's instructions: this is iterative development, not guaranteed unattended completion. Yuki's `AUTOMODE_COMPLETE` response ends it; **Ctrl+C** interrupts automode.
+
+The normal terminal tool loop is separately bounded to eight response rounds and sixteen executed tool calls per chat request. Ask a focused follow-up to continue after a limit. Review changes before deploying them.
+
+## Voice input and spoken replies
+
+### Start listening
+
+Install the Python requirements, grant microphone access, start the terminal, and type `voice`. Speak a request or say a local command by itself. Say **switch to text** or **exit voice mode** to resume typing.
+
+Recognition preserves the case returned by the service, including names/paths. It waits up to five seconds for speech and caps each phrase at thirty seconds. Silence/unintelligible speech is retried; microphone/service errors return to text input. Split longer dictation into separate requests.
+
+### Spoken controls
+
+These aliases also work at the text prompt. Matching ignores case, repeated spaces, and final `.`, `!`, or `?`. A larger sentence containing a command phrase remains an ordinary request.
+
+| Phrases | Action |
+| --- | --- |
+| `voice help`, `show voice commands` | List spoken controls |
+| `help`, `show help` | Show terminal help |
+| `show menu` | Show the smart menu |
+| `save chat`, `save conversation` | Export the full retained transcript |
+| `reset conversation` | Clear chat, retained transcript, and caches |
+| `show token usage` | Display session usage and context status |
+| `show context`, `context status` | Display context estimates |
+| `compress chat`, `compress conversation`, `compact chat` | Compact older history |
+| `list cached files` | List cached source paths |
+| `enable speech`, `unmute Yuki` | Enable spoken replies |
+| `disable speech`, `mute Yuki` | Disable spoken replies |
+| `repeat last response`, `say that again` | Repeat the latest visible assistant reply; speak it when speech is enabled |
+| `reset code editor` | Clear editor memory |
+| `exit voice mode`, `switch to text` | Resume typing |
+
+`mute Yuki` controls output speech; it does not stop speech input. Use `switch to text` to leave listening mode. Save chat before reset if you need its history.
+
+### Spoken-reply setup
+
+Set `ELEVEN_LABS_API_KEY`, `VOICE_ID`, and `MODEL_ID` in `.env`, restart, then type `11labs on` or say `enable speech`. Use a speech model available to your ElevenLabs account. Enabling the toggle does not verify service access.
+
+Playback streams through `mpv` when available, otherwise pydub. If playback fails, check the audio backend/FFmpeg setup. Without a usable speech service, text output remains. An ElevenLabs key is not needed just to recognize speech.
+
+## Manage long conversations
+
+### Automatic compression
+
+Before each terminal chat/tool-continuation request, the engine estimates serialized input size, includes system/tools, bounds cached-file injection, and reserves output space. When history passes 80% of its remaining budget, it replaces an older prefix with continuation notes.
+
+Summaries preserve goals, constraints, decisions, paths, completed actions, errors, and pending work. Up to four recent turns are kept, reduced to the latest turn when necessary. Tool calls and results stay together. Cached source is included whole or labeled as omitted; rereading refreshes it from disk.
+
+Summaries use `TOOLCHECKERMODEL` with a 4,000-token response allowance and 30-second request timeout. If summarization fails or returns no text, the engine uses a labeled bounded transcript excerpt. Compression and summary input can omit older details. Consult source/exported chat when exact wording matters.
+
+### Context settings
+
+```dotenv
+YUKI_CONTEXT_TOKENS="200000"
+MAX_OUTPUT_TOKENS="64000"
 ```
 
-**Analysis Includes:**
+These defaults reserve 64,000 output tokens and a 4,096-token safety margin, leaving **131,904 estimated input tokens** before system/tools/files are accounted for. The remaining history allowance sets its compression threshold. These values are a local policy, not a model capability declaration. Match your model/account; reducing output reserve leaves more input space.
 
-- Performance bottlenecks
-- Memory usage optimization
-- Coding standard compliance
-- Security considerations
-- Accessibility improvements
+`context status` shows the latest prepared request's estimated input and summary usage. Estimates are not a provider tokenizer or billing count. Session totals accumulate across requests and are not the current context size. Displayed cost estimates are informational rather than an account invoice. Summarization is an additional Anthropic call.
 
-### 4. Research & Documentation
+### Manual compression and export
 
-**Get Latest Information**
+Type/say `compress chat` to compact now; a short history can stay unchanged. An oversized active turn is rejected with guidance instead of silently truncating the current request. Use a smaller file/request, lower output reserve, or choose a supported larger input budget.
 
-```text
-You: What are the latest Roku SDK updates for 2026?
+`save chat` writes `Chat_YYYYMMDD_HHMMSS_microseconds.md`, including turns no longer sent to the model. It does not export only the summary. Full transcripts remain in memory until reset/exit; this version has no automatic cross-session restoration. Export before closing/resetting. Reset does not undo file writes.
 
-Yuki: Let me search for the latest Roku SDK information...
+Automatic summaries apply to the Python terminal. Desktop chat has its own bounded recent-history flow.
+
+## Use Device Lab
+
+### Connect
+
+Switch to **Device Lab**, discover devices/scan a subnet or add a known device, then select the intended target. Supply its developer password where required. Discovery depends on routing and device settings; a saved/discovered device does not prove developer operations are available.
+
+| Surface | Workflow |
+| --- | --- |
+| Remote | D-pad, playback, keyboard/text input, floating remote |
+| Dev App | Inspect/manage the sideloaded app, install an artifact, capture screenshots, inspect performance |
+| Console/terminals | Read/filter/search telnet, open saved logs and supported port terminals |
+| Debugger | Attach to a debuggable channel, wait for a stop, inspect stack/variables, step or continue |
+| App Connector | Integrate TrackerTask, connect, discover functions/nodes, run supported calls |
+| Network Inspector | Check prerequisites, configure capture/proxy, inspect requests/responses, search/export sessions |
+| Action Scripts | Create/import a flow, validate it, review targets, run, inspect artifacts |
+| BrightScript Fiddle | Edit a snippet; device execution needs a configured target |
+| Static analysis | Configure/download the official runtime and analyze a representative channel |
+
+Scripts support variables, conditions, waits, and executor controls. A valid script still needs the expected app state and integrations. App Connector needs a companion component in the channel; see [Roku components](roku-components/README.md).
+
+Network capture/proxying needs platform drivers/permissions and relevant channel configuration. Follow Inspector setup guidance first. Treat logs, captured traffic, and exports as application data.
+
+### RSG 2.0 SDK Tools
+
+Open the RSG project in Engineer Workspace and install its SDK first. In the **Dev App** view, find **RSG 2.0 SDK Tools**, refresh status, and select **Trust for rk** when appropriate.
+
+- **Perfetto Trace:** choose 1–60 seconds and record; inspect output for the generated artifact. Its track legend includes `ts_event_dev`, `RenderThr:Main`, and `AuxRenderThread`.
+- **DCL Libraries:** list libraries through `rk dcl ls` for the selected device.
+- **Decode TS Stack:** paste a Hermes stack trace and decode it with the selected project's tooling.
+
+Actions use the active workspace/device. SDK access, firmware, credentials, and reachability remain prerequisites. The runner bounds command choices, time, and output; inspect exit codes/stderr rather than assuming the presence of a card proves success.
+
+## Automate with the device CLI
+
+Run from the repository root after installation/build:
+
+```bash
+npm run roku-engineer -- --help
+npm run roku-engineer -- discover
+npm run roku-engineer -- device info --ip 192.168.1.42
+npm run roku-engineer -- script validate ./test-flow.json
 ```
 
-**Research Capabilities:**
+Discovery/device info are read operations; script validation is offline. Replace the example target/path. Use global `--json` for machine-readable output.
 
-- Real-time web search
-- Official documentation access
-- Best practice guidance
-- Industry trend analysis
+Other groups include `keypress`, `launch`, `input-text`, `deeplink`, `sideload`, `screenshot`, `ecp`, `rale`, and `app-connector`. Inspect their `--help` before a device action. Use `ROKU_DEV_PASSWORD` where appropriate rather than embedding a developer password in saved commands; `--relay` selects a configured remote location.
 
----
-
-## 📁 Project Management
-
-### Project Structure Creation
-
-**Standard Roku Channel Structure:**
-
-```
-MyRokuChannel/
-├── manifest                          # Channel configuration
-├── source/
-│   ├── main.brs                     # Entry point (memory monitor + deep links)
-│   ├── deeplinkUtils.brs            # Deep link routing (certification required)
-│   ├── MemoryMonitor.brs            # roAppMemoryMonitor integration (required)
-│   ├── Utils.brs                    # Utility functions
-│   └── API/
-│       └── ContentAPI.brs           # Content management
-├── components/
-│   ├── MainScene/MainScene.xml/.brs # Main scene
-│   ├── VideoPlayer/VideoPlayer.xml/.brs # Video player
-│   └── GridScreen/GridScreen.xml/.brs  # Grid layout
-├── images/
-│   ├── splash_hd.jpg                # Splash screens
-│   ├── splash_sd.jpg
-│   ├── mm_icon_focus_hd.png          # Channel icons
-│   └── mm_icon_focus_sd.png
-└── locale/
-    └── en_US/
-        └── translations.ts          # Localization (TS/XLIFF format)
+```bash
+npm run roku-engineer -- script --help
+npm run roku-engineer -- sideload --help
+npm run roku-engineer -- rale --help
 ```
 
-### Manifest Configuration
+See the [device API/CLI reference](packages/roku-engineer-studio-api/README.md) for contracts and scripting examples.
 
-**Modern Manifest Features:**
+## Connect an MCP host
 
-```ini
-title=My Roku Channel
-major_version=1
-minor_version=0
-build_version=001
+### Desktop-assisted configuration
 
-# Assets (pkg:/ paths required)
-mm_icon_focus_hd=pkg:/images/mm_icon_focus_hd.png
-mm_icon_focus_sd=pkg:/images/mm_icon_focus_sd.png
-splash_screen_hd=pkg:/images/splash_hd.jpg
-splash_screen_sd=pkg:/images/splash_sd.jpg
+Open **MCP & connections** or the desktop's MCP settings. Use a detected host's controls to install/enable **roku-engineer-studio**, inspect the generated configuration, then restart/reconnect the host to reload tools. Keep the desktop running for live bridge operations.
 
-# Resolution + splash behavior
-ui_resolutions=fhd
-splash_color=#000000
-splash_min_time=1500
+### Manual stdio configuration
 
-# Launch behavior
-supports_input_launch=1
+After building shared libraries, hosts accepting `mcpServers` JSON can use:
+
+```json
+{
+  "mcpServers": {
+    "roku-engineer-studio": {
+      "command": "node",
+      "args": ["C:/path/to/Roku-Engineer/packages/roku-engineer-studio-mcp/dist/index.cjs"]
+    }
+  }
+}
 ```
 
-**Additional fields you may need** (generate them with `create_modern_manifest` or ask Yuki): `supported_locales`, `channel_genre`, `parental_rating`, `content_rating`, `privacy_policy`, `terms_of_service`, `screensaver_title`, `channel_store_description`.
+Replace the absolute path and adapt the wrapper to your host. Desktop-assisted configuration can use bundled Electron in Node mode instead. This is a tool server, not an embedded MCP App UI.
 
-### File Operations
+Run `probe_bridge`, then inspect the selected device/project before live actions. The server uses the desktop's local descriptor and per-launch authentication; do not copy its temporary token into a public config. Static schema/script validation can work without the bridge, while live tools need it.
 
-**Reading Files:**
+### Tools and SDK coexistence
 
-```text
-You: Read my MainScene.xml file
+The current server has 57 tools, 4 resources, and 3 prompts. Its RSG group includes:
 
-Yuki: I'll examine your MainScene.xml file...
+| Tool | Purpose |
+| --- | --- |
+| `rsg_project_status` | Inspect active project/SDK status |
+| `rsg_gen_types` | Generate project-local types |
+| `rsg_build` | Run an allowed SDK build |
+| `rsg_decode_stack` | Decode a Hermes/TypeScript stack |
+| `rsg_dcl_list` | List DCLs |
+| `rsg_perfetto_capture` | Capture a trace |
+
+RSG execution tools use active workspace trust. Set up the project in the desktop; MCP does not bypass trust. Roku's separate `roku-sdk-tools` (`rk mcp`) server can coexist under its own name. Configuring one server does not install/validate the other.
+
+For a reviewed multi-step flow, validate an Action Script and send it to Builder for human review/run. Direct device tools perform individual operations instead of staging a script. See the [MCP reference](packages/roku-engineer-studio-mcp/README.md).
+
+## Remote labs and cloud devices
+
+Run the relay on a machine that can reach the Roku devices. From this source checkout:
+
+```bash
+npm run ci:remote-check
+npm run remote-server
 ```
 
-**Editing Files:**
+Its default port is 4951. Set `ROKU_ENGINEER_RELAY_TOKEN` before starting, configure matching client authentication, and use protected networking/TLS beyond a trusted lab. Add the location in desktop settings and select its device. The relay does not enable developer mode or supply device credentials.
 
-```text
-You: Add voice remote support to my video player
+`npm run deploy:remote-server` prepares the repository's self-contained relay-copy workflow. Follow the generated instructions and [relay reference](packages/roku-engineer-studio-remote-server/README.md). Do not assume renamed workspace packages are published to a registry.
 
-Yuki: I'll modify your video player to include voice remote capabilities...
+Cloud emulators need your account/service access. Configure accounts/connections in the desktop, select the intended device, and verify video/connection/port status before workflows. Local fixtures do not verify paid-service behavior.
+
+## Save and recover your work
+
+| Data | Location/lifecycle | Handling |
+| --- | --- | --- |
+| Project source | Selected directory | Use Git/normal backups |
+| Desktop save/Apply backups | `.engineer/history/<backup-id>/` | Inspect `changes.json` and numbered retained files; back up current work before manually restoring bytes |
+| Workspace ZIPs | `.engineer/artifacts/` | Reveal from Readiness; inspect before sharing |
+| Validation exports | Native save-dialog destination | Keep with the corresponding commit/device evidence |
+| Terminal chat | In memory until reset/exit | Save before closing; reset is not undo |
+| Chat exports | Timestamped `Chat_*.md` in current directory | Can contain source/tool output; review before sharing |
+| Desktop preferences/trust | OS app user-data directory; `engineer-workspace.json` | Change through UI; saved keys use OS encryption when available |
+| RSG local state | Project `.roku/` | Can contain developer credentials; exclude from Git/packages |
+
+On a conflict, retain your draft, refresh/reread, and reconcile. After a write timeout, inspect the project before retrying; timeout is not proof nothing changed. Terminal tools can write directly and do not use the desktop review/backup contract for every operation.
+
+## Troubleshooting
+
+| Symptom | Check or next action |
+| --- | --- |
+| Python disconnected/module missing | Install requirements into the selected interpreter; test connection and check the engine folder |
+| Desktop works, terminal import fails | Launch the same `.venv`, not another global Python |
+| Electron executable missing | Check installation-script policy and install the runtime as described above |
+| Yuki requests a key | Configure desktop settings or terminal environment; offline tools remain available |
+| Model/request rejected | Check model access, quota, output allowance, and context settings |
+| Context still too large | Use a smaller active request/file, lower output reserve, or a supported larger budget |
+| Manual compression does nothing | Short history or an intact recent turn may not benefit |
+| Summary unavailable | Use the labeled excerpt and saved transcript/source for exact older details |
+| Spoken control becomes an AI request | Say it by itself; use `voice help` for exact phrases |
+| No microphone/PyAudio error | Check OS permissions, audio device, and native audio dependencies; use text input |
+| No spoken reply | Check toggle, ElevenLabs key/voice/model, network, and playback backend |
+| Missing `rk` | Install the selected channel's SDK dependencies, not just this repository's dependencies |
+| SDK action needs trust | Review the project, then trust it from Readiness/SDK Tools |
+| RSG ZIP is not a deployment build | Use the SDK-generated artifact; workspace ZIP does not select a compiled bundle |
+| Device unreachable | Check selected target/location, routing, device settings, and credentials |
+| Empty console/App Connector | Launch the expected channel and verify debug/companion integration |
+| Empty capture | Check Inspector readiness, platform prerequisites, and proxy/channel configuration |
+| SDK card fails | Refresh status; inspect selected workspace/device, dependencies, trust, and stderr |
+| MCP offline | Start desktop, reconnect host, retry `probe_bridge`, check absolute paths |
+| MCP tools stale | Rebuild/reconnect; clear that host's descriptor cache if its setup requires it |
+| Save conflict | Refresh/reread; reconcile changes instead of reusing a stale proposal |
+
+When reporting an issue, include the affected command, sanitized error, project kind, OS/Python/Node versions, and reproduction steps. Exclude keys, passwords, `.env`, `.roku/` credentials, and bridge tokens.
+
+## Verify and build
+
+After dependency installation, run from the repository root:
+
+```bash
+npm run typecheck
+npm test
+npm run engine:test
+npm run test:engineer
+npm run ci:app-check
+npm run ci:api
+npm run ci:remote-check
+npm run smoke:transports
+npm run studio:smoke
+node scripts/verify-window-controls.mjs
 ```
 
-**Creating Files:**
+Desktop smoke uses real local IPC/Python with scripted native pickers. Voice/context tests use mocked speech/providers. Transport smoke sends no device commands. These do not establish audio quality, live summary quality, installed-host behavior, hardware compatibility, or paid-service access.
 
-```text
-You: Create a settings screen component
+For an unsigned Windows app folder:
 
-Yuki: I'll create a modern settings screen component...
+```bash
+npm run build:win:unpacked
 ```
 
----
+This folder build skips optional native rebuilding; packet capture needs separate acceptance. `npm run build:win`, `npm run build:mac`, and `npm run build:linux` are platform packaging targets. Signing/notarization and clean-machine validation need separate setup. Python/dependencies remain external desktop-engine prerequisites.
 
-## 🔄 Development Workflow
-
-### 1. Project Initialization
-
-```text
-Step 1: You: "Create a new channel for cooking videos"
-Step 2: Yuki creates project structure
-Step 3: You: "Add a recipe browsing interface"
-Step 4: Yuki implements grid-based recipe browser
-Step 5: You: "Integrate with my recipe API"
-Step 6: Yuki creates API integration code
-```
-
-### 2. Iterative Development
-
-**Code → Review → Improve Cycle:**
-
-1. **Write Code**: Generate initial implementation
-2. **Review**: Analyze for improvements
-3. **Optimize**: Apply performance enhancements
-4. **Test**: Validate functionality
-5. **Refine**: Make final adjustments
-
-### 3. Quality Assurance
-
-**Automated Checks:**
-
-- Code syntax validation
-- Performance analysis
-- Accessibility compliance
-- Certification requirement verification (including the mandatory `roAppMemoryMonitor` integration and the in-app ECP command prohibition)
-
-### 4. Deployment Preparation
-
-**Channel Store Readiness:**
-
-- Manifest validation
-- Asset verification
-- Performance benchmarks
-- Accessibility testing
-- Memory monitor integration confirmed
-
----
-
-## 🚀 Advanced Features
-
-### Automode Operation
-
-**Enable Autonomous Development:**
-
-```text
-You: Automode: Create a complete news channel with categories and video playback
-
-Yuki: Entering automode to create a comprehensive news channel...
-[Automode Active - Goal 1/5: Project structure creation]
-[Automode Active - Goal 2/5: Category navigation setup]
-[Automode Active - Goal 3/5: Video player implementation]
-[Automode Active - Goal 4/5: News feed integration]
-[Automode Active - Goal 5/5: Testing and optimization]
-AUTOMODE_COMPLETE
-```
-
-**Automode Capabilities:**
-
-- Multi-step project execution
-- Autonomous problem solving
-- Progress tracking
-- Error recovery
-- Goal completion reporting
-
-### Advanced Code Editing
-
-**Multi-file Operations:**
-
-```text
-You: Update all my components to support the new Roku OS 14 features
-
-Yuki: I'll update all components for Roku OS 14 compatibility...
-[Processing: MainScene.xml]
-[Processing: VideoPlayer.xml]
-[Processing: GridScreen.xml]
-[Processing: SettingsScreen.xml]
-All components updated successfully!
-```
-
-**Intelligent Code Analysis:**
-
-- Pattern recognition
-- Dependency tracking
-- Impact analysis
-- Refactoring suggestions
-
-### Performance Optimization
-
-**Memory Management:**
-
-```text
-You: Optimize my channel for memory usage
-
-Yuki: I'll analyze and optimize memory usage patterns...
-```
-
-**Startup Time Optimization:**
-
-```text
-You: My channel takes too long to start
-
-Yuki: I'll identify and fix startup performance issues...
-```
-
-### Modern Roku OS 15/16 Features
-
-**Memory Monitoring (Certification Required)**
-
-Starting **October 1, 2026**, every published app must integrate `roAppMemoryMonitor` — apps without it fail Static Analysis and can't be published.
-
-```text
-You: Set up the memory monitor integration my channel needs for certification
-
-Yuki: I'll generate source/MemoryMonitor.brs using roAppMemoryMonitor with the
-OS 15.2+ threshold alerts (80/85/90/95% of your app memory limit) and wire it
-into your main message loop...
-```
-
-**Real-Time Communication (Roku OS 16.0+)**
-
-```text
-You: Add a WebSocket connection to wss://api.mychannel.com for live entitlements
-
-Yuki: I'll generate a WebSocketTask using the OS 16.0 roWebSocket API...
-
-You: My backend pushes notifications over Server-Sent Events
-
-Yuki: I'll generate an SSEEventsTask using roUrlTransfer.AsyncGetSSEvents()...
-```
-
-**GPU-Accelerated Effects (Roku OS 16.0+)**
-
-```text
-You: Add rounded corners with a gradient border to my grid posters
-
-Yuki: I'll create an Effect node (OS 16.0+) with borderRadius and gradient
-colors applied to your Poster nodes, with a supported check for older boxes...
-```
-
-**Roku Pay (SVOD/TVOD Channels)**
-
-```text
-You: Add subscription support with automatic entitlement checks
-
-Yuki: I'll generate source/RokuPay.brs with ChannelStore entitlement checks
-on every launch and resume, catalog browsing, and purchase flows...
-```
-
-### Working With a Roku Device
-
-Connect Yuki to a device in developer mode to inspect logs and performance directly:
-
-| Request | What Yuki uses |
-|---|---|
-| "Get the device info for 192.168.1.42" | ECP `query/device-info` |
-| "Check my channel's performance on the device" | ECP `query/chanperf` (with OS 15.2+ `<proc-stat>` raw Linux stats) |
-| "Capture 30 seconds of debug logs" | Debug console (telnet 8085) |
-| "Take a screenshot of my channel" | Developer-mode screenshot via HTTP digest auth |
-
-```text
-You: My channel crashes on launch. The device is at 192.168.1.42 — can you grab the logs?
-
-Yuki: I'll connect to the debug console on port 8085 and capture the startup
-logs to find the crash...
-```
-
-**Before using device tools:** enable developer mode on the device (Home×3, Up×2, Right, Left, Right, Left, Right), set a developer password, and have the device IP handy (Settings > Network > About).
-
----
-
-## 🗣️ Voice Interface
-
-### Enabling Voice Mode
-
-```text
-You: Enable voice mode
-Yuki: Voice mode activated. I'm listening...
-[🎤 Voice Mode Active]
-
-You: (Speaking) "Create a video grid component"
-Yuki: I'll create a video grid component for you...
-```
-
-### Voice Commands
-
-**Navigation Commands:**
-
-- "Show main menu"
-- "Go back"
-- "Save current work"
-- "Exit voice mode"
-
-**Development Commands:**
-
-- "Create new component"
-- "Review current file"
-- "Run code analysis"
-- "Search for documentation"
-
-**Project Commands:**
-
-- "Build project structure"
-- "Validate manifest"
-- "Check certification requirements"
-
-### Text-to-Speech
-
-**When Enabled:**
-
-- AI responses are spoken aloud
-- Code explanations are narrated
-- Error messages are vocalized
-- Progress updates are announced
-
----
-
-## 🛠️ Troubleshooting
-
-### Common Issues
-
-**1. API Key Problems**
-
-```
-Error: ANTHROPIC_API_KEY not found
-Solution: Add API key to .env file
-```
-
-**2. Voice Recognition Issues**
-
-```
-Error: No speech detected
-Solutions:
-- Check microphone permissions
-- Adjust for ambient noise
-- Speak clearly and wait for prompt
-```
-
-**3. File Access Problems**
-
-```
-Error: Cannot read file
-Solutions:
-- Check file permissions
-- Verify file path
-- Ensure file exists
-```
-
-**4. Code Generation Issues**
-
-```
-Error: No edit instructions generated
-Solutions:
-- Provide more specific requirements
-- Check project context
-- Verify file content accessibility
-```
-
-### Debug Mode
-
-**Enable Detailed Logging:**
-
-```text
-You: Enable debug mode
-
-Yuki: Debug mode enabled. Detailed logging active.
-```
-
-**Debug Information:**
-
-- Token usage tracking
-- API call details
-- File operation logs
-- Error stack traces
-
-### Recovery Procedures
-
-**1. Reset Conversation**
-
-```text
-You: Reset conversation
-
-Yuki: Conversation history cleared. Starting fresh.
-```
-
-**2. Reload File Contents**
-
-```text
-You: Reload all files
-
-Yuki: Reloading all project files...
-```
-
-**3. Clear Cache**
-
-```text
-You: Clear cache
-
-Yuki: Cache cleared. Memory freed.
-```
-
----
-
-## 📖 Best Practices
-
-### Development Guidelines
-
-**1. Project Organization**
-
-- Use clear, descriptive file names
-- Organize components logically
-- Maintain consistent coding style
-- Document complex functionality
-
-**2. Performance Optimization**
-
-- Minimize memory usage
-- Optimize startup time
-- Use efficient algorithms
-- Implement proper cleanup
-
-**3. Accessibility**
-
-- Provide text alternatives
-- Support voice navigation
-- Implement high contrast mode
-- Test with accessibility tools
-
-**4. Certification Readiness**
-
-- Follow Roku guidelines
-- Test on multiple devices
-- Validate all requirements
-- Optimize for user experience
-
-### AI Interaction Tips
-
-**1. Be Specific**
-
-✅ Good: "Create a video player with HDR support and accessibility features"
-❌ Vague: "Make a video thing"
-
-**2. Provide Context**
-
-✅ Good: "Update my existing MainScene.xml to add voice remote support"
-❌ Limited: "Add voice support"
-
-**3. Iterative Refinement**
-
-✅ Approach: Ask → Review → Refine → Perfect
-❌ Avoid: Expecting perfection in one request
-
-**4. Use Clear Language**
-
-✅ Clear: "Implement a grid layout for movie categories"
-❌ Ambiguous: "Add some grid stuff for movies"
-
----
-
-## 🎓 Examples & Tutorials
-
-### Tutorial 1: Simple Video Channel
-
-**Step 1: Create Project**
-
-```text
-You: Create a basic video streaming channel called "SimpleStreamer"
-
-Yuki: I'll create a basic video streaming channel structure...
-```
-
-**Step 2: Add Content Grid**
-
-```text
-You: Add a grid to display video categories
-
-Yuki: I'll implement a category grid with modern design...
-```
-
-**Step 3: Implement Video Player**
-
-```text
-You: Create a video player component with HDR support
-
-Yuki: I'll create an advanced video player with HDR capabilities...
-```
-
-### Tutorial 2: Advanced Features
-
-**Voice Remote Integration**
-
-```text
-You: Add voice search to my channel
-
-Yuki: I'll implement voice search functionality...
-```
-
-**Accessibility Enhancement**
-
-```text
-You: Make my channel fully accessible
-
-Yuki: I'll enhance your channel for full accessibility compliance...
-```
-
-### Tutorial 3: Performance Optimization
-
-**Memory Optimization**
-
-```text
-You: My channel uses too much memory
-
-Yuki: I'll analyze and optimize memory usage...
-```
-
-**Startup Performance**
-
-```text
-You: Reduce channel startup time
-
-Yuki: I'll optimize your channel's startup performance...
-```
-
-### Example Interactions
-
-**Code Review Session**
-
-```text
-You: Review my VideoPlayer.brs for improvements
-
-Yuki: I'll analyze your VideoPlayer.brs file...
-
-Found optimization opportunities:
-1. Memory leak in event handling
-2. Inefficient video loading
-3. Missing error handling
-
-Would you like me to implement these fixes?
-
-You: Yes, please fix all issues
-
-Yuki: I'll apply all optimizations...
-```
-
-**Research Session**
-
-```text
-You: What are the new Roku certification requirements for 2026?
-
-Yuki: Let me search for the latest 2026 certification requirements...
-
-Based on current information:
-1. roAppMemoryMonitor integration is now mandatory (as of October 1, 2026)
-2. In-app ECP commands are prohibited - apps are blocked from publishing
-3. Deep linking required at launch and at runtime for all content types
-4. Roku Pay entitlement checks on every launch and resume (SVOD/TVOD)
-
-Would you like details on any specific requirement?
-```
-
----
-
-## 📞 Support & Resources
-
-### Getting Help
-
-**Within the Application:**
-
-```text
-You: Help with voice commands
-
-Yuki: Here are the available voice commands...
-```
-
-**External Resources:**
-
-- [Official Roku Developer Documentation](https://developer.roku.com/)
-- [BrightScript Documentation](https://developer.roku.com/docs/references/brightscript/language/brightscript-language-reference.md)
-- [SceneGraph Framework](https://developer.roku.com/docs/developer-program/core-concepts/scenegraph/scenegraph-overview.md)
-
-### Community
-
-- GitHub Issues for bug reports
-- Community discussions for best practices
-- Feature requests and suggestions
-
----
-
-**Happy Roku Development! 🚀**
-
-*Let Yuki help you create amazing Roku channels with AI-powered assistance.*
+See the [validation record](docs/validation.md), [capability inventory](docs/capability-inventory.md), [architecture](docs/architecture.md), and [desktop installation guide](docs/studio-installation.md) for exact coverage. Generated scaffolds and local checks do not guarantee certification or production acceptance.
