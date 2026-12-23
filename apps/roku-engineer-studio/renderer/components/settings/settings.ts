@@ -1099,9 +1099,41 @@ function setLanguageSelect(code: string) {
   sel.value = known ? code : SYSTEM_LOCALE;
 }
 
+const DEFAULT_THEME = 'dark';
+function populateThemeOptions() {
+  var sel = el('optTheme') as HTMLSelectElement | null;
+  if (!sel) return;
+  var prev = sel.value || DEFAULT_THEME;
+  sel.innerHTML = '';
+  [
+    { value: 'dark', label: S.settings.themeDark },
+    { value: 'light', label: S.settings.themeLight },
+    { value: 'system', label: S.settings.themeSystem }
+  ].forEach(function (item) {
+    var opt = document.createElement('option');
+    opt.value = item.value;
+    opt.textContent = item.label;
+    sel!.appendChild(opt);
+  });
+  setThemeSelect(prev);
+}
+
+function currentTheme(): string {
+  var sel = el('optTheme') as HTMLSelectElement | null;
+  var v = sel && sel.value ? sel.value : DEFAULT_THEME;
+  return v === 'light' || v === 'system' || v === 'dark' ? v : DEFAULT_THEME;
+}
+
+function setThemeSelect(mode: string) {
+  var sel = el('optTheme') as HTMLSelectElement | null;
+  if (!sel) return;
+  sel.value = mode === 'light' || mode === 'system' || mode === 'dark' ? mode : DEFAULT_THEME;
+}
+
 function buildPayload() {
   return {
     language: currentLanguage(),
+    theme: currentTheme(),
     developerModeEnabled: boolFromToggle('optDevMode'),
     privacyModeEnabled: boolFromToggle('optPrivacy'),
     debugLoggingEnabled: boolFromToggle('optDebugLog'),
@@ -1373,6 +1405,8 @@ api.getState().then(function (state: any) {
   applyI18n(document);
   syncHeaderSectionLabel();
   populateLanguageOptions();
+  populateThemeOptions();
+  setThemeSelect(typeof state.theme === 'string' ? state.theme : DEFAULT_THEME);
   requestAnimationFrame(syncSettingsHelpTooltips); // clamp/reveal long help once content is laid out
 
   // Populate the NI setup modal from the platform (in the active locale). Re-run on locale
@@ -1499,6 +1533,19 @@ var GENERAL_TOGGLE_DEFAULTS: Record<string, boolean> = {
 };
 populateLanguageOptions();
 setLanguageSelect(SYSTEM_LOCALE);
+populateThemeOptions();
+setThemeSelect(DEFAULT_THEME);
+var optThemeEl = el('optTheme') as HTMLSelectElement | null;
+if (optThemeEl) {
+  optThemeEl.addEventListener('change', function () {
+    if (api && typeof api.setTheme === 'function') api.setTheme(currentTheme());
+  });
+}
+if (api && typeof api.onThemeChanged === 'function') {
+  api.onThemeChanged(function (mode: string) {
+    setThemeSelect(mode);
+  });
+}
 // Language is applied only when the user clicks Save (see the General save button wiring
 // below) — NOT live on dropdown change. The picked value stays in the <select> until Save.
 // Retranslate this window in place when the locale changes (on Save, or from elsewhere).
@@ -1510,6 +1557,7 @@ if (api && typeof api.onLocaleChanged === 'function') {
       syncHeaderSectionLabel();
       populateLanguageOptions();
       setLanguageSelect(pref);
+      populateThemeOptions();
       populateNiBoundLabels();
       populateNiSetupModal();
       requestAnimationFrame(syncSettingsHelpTooltips); // re-derive clamp/tooltip for the new locale's text
@@ -1523,6 +1571,8 @@ if (btnResetGeneral) {
       setToggle(id, GENERAL_TOGGLE_DEFAULTS[id]);
     });
     setLanguageSelect(SYSTEM_LOCALE);
+    setThemeSelect(DEFAULT_THEME);
+    if (api && typeof api.setTheme === 'function') api.setTheme(DEFAULT_THEME);
     applyDefaultsForKeys(GENERAL_TIMING_KEYS);
     validateTimingPanel('General');
   });

@@ -37,6 +37,12 @@ Offline workspace authoring and local checks need neither a Roku nor an AI key. 
 
 ## Install and launch
 
+### Windows launch center
+
+Double-click [Roku Engineer Launcher.cmd](<Roku Engineer Launcher.cmd>) in the checkout, or run `npm run launcher` when npm is available. Its native window opens before npm/Python packages need to be installed. Choose **Environment setup** for a per-tool installation profile, then use the launch buttons for Studio, Yuki CLI, the device terminal, and MCP connections.
+
+The launcher offers runtime checks, optional WinGet installers and official download links, a checkout-local Python environment, activity logs with cancellation, persistent dark/light/system themes, and a desktop-shortcut button. MCP setup routes to Studio's host configuration or exports manual JSON. Runtime/dependency installation starts only when you choose a setup action. See the [launch center guide](docs/launcher.md) for profiles, recovery, and Windows prerequisites. Other platforms can use the source commands below.
+
 ### Requirements
 
 | Requirement | Needed for |

@@ -31,6 +31,14 @@ Evidence is generated under `artifacts/` (ignored by Git): `studio-qa/report.jso
 
 Terminal voice recognition, TTS playback, and live Anthropic summary quality remain separate acceptance checks. Terminal tests use mocked speech and provider responses, verify batching and continuation tool IDs, force context compression, and test summary failure fallback plus transcript retention.
 
+## Windows launch center
+
+The native launch center passed 10 backend checks covering argument quoting, closed stdin, exit codes, timeout cleanup, active cancellation of a parent and descendant, pre-cancellation, redaction, profile isolation, manual MCP configuration, and atomic preferences. The GUI host compiled with Windows PowerShell 5.1. Electron typechecking and the desktop build passed; the isolated Electron integration verified MCP settings on cold launch and second-instance reuse with one main window.
+
+The launcher's stdio probe reported 57 tools, 4 resources, and 3 prompts, with no device commands. Native UI review covered dark/light themes, saved theme/profile preferences, navigation, maximize/restore, and scrolling at the 940 × 660 minimum size. Representative screenshots are in the [launcher guide](launcher.md). Evidence includes `artifacts/launcher-qa/studio-routing.json`.
+
+Clean-machine dependency setup, WinGet/UAC runtime installation, and real host/device/provider operation have not been accepted by these checks.
+
 ## Dependency gate
 
 On 2026-12-22, `npm audit --audit-level=moderate` reported 25 vulnerabilities (8 moderate, 15 high, 2 critical). Running non-breaking `npm audit fix` (commit `efefe0a`) reduced this to 15 (6 moderate, 8 high, 1 critical). On 2026-12-23, bumping `vite` to `8.4.5` and `electron-builder` to `26.18.0` eliminated the last critical finding, leaving **14 vulnerabilities (6 moderate, 8 high, 0 critical)**.

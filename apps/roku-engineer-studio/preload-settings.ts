@@ -31,6 +31,12 @@ contextBridge.exposeInMainWorld('settingsApi', {
     ipcRenderer.on(IPC.LocaleChanged, handler);
     return () => ipcRenderer.removeListener(IPC.LocaleChanged, handler);
   },
+  setTheme: (mode: string) => ipcRenderer.invoke(IPC.SetTheme, mode),
+  onThemeChanged: (callback: (mode: string) => void) => {
+    const handler = (_e: IpcRendererEvent, mode: string) => callback(mode);
+    ipcRenderer.on(IPC.ThemeChanged, handler);
+    return () => ipcRenderer.removeListener(IPC.ThemeChanged, handler);
+  },
 
   // Signal main that the initial getState() population is complete, so it can reveal the
   // window fully-rendered (no toggle/section-populate flash). Main also has a fallback timer.

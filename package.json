@@ -47,7 +47,10 @@
     "verify": "npm run typecheck && npm test && npm run engine:test && npm run test:engineer && npm run studio:build && npm run ci:api && npm run ci:remote-check && npm run studio:smoke && npm run smoke:transports",
     "smoke:transports": "node scripts/verify-transports.mjs",
     "build:win:unpacked": "npm run studio:build && node scripts/package-windows.mjs",
-    "icons:generate": "python scripts/generate-brand-icons.py"
+    "icons:generate": "python scripts/generate-brand-icons.py",
+    "launcher": "powershell.exe -NoLogo -NoProfile -STA -ExecutionPolicy Bypass -WindowStyle Hidden -File scripts/launcher/Start-Launcher.ps1",
+    "launcher:test": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/launcher.test.ps1",
+    "launcher:mcp-check": "node scripts/launcher/probe-mcp.mjs"
   },
   "license": "MIT",
   "devDependencies": {

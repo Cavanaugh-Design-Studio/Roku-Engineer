@@ -29,6 +29,29 @@
 
   --border: rgba(139, 92, 246, 0.12);
   --border-hover: rgba(139, 92, 246, 0.25);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg-deep: #f4f5fa;
+    --bg-primary: #ffffff;
+    --bg-secondary: #eef0f7;
+    --bg-tertiary: #e3e6f2;
+    --bg-elevated: #ffffff;
+    --bg-hover: #e6e9f4;
+    --bg-card: rgba(255, 255, 255, 0.94);
+    --accent-purple: #6d28d9;
+    --accent-purple-dim: rgba(109, 40, 217, 0.12);
+    --accent-cyan: #0284c7;
+    --accent-cyan-dim: rgba(2, 132, 199, 0.12);
+    --text-primary: #141726;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    --border: rgba(100, 116, 139, 0.24);
+    --border-hover: rgba(109, 40, 217, 0.38);
+    color-scheme: light;
+  }
 }
 
 * {

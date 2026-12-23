@@ -1080,10 +1080,11 @@ async function main(): Promise<void> {
 
   registerBrightScriptLanguage(monaco);
 
+  const lightMql = window.matchMedia('(prefers-color-scheme: light)');
   const editor = monaco.editor.create(qs('fiddleEditor'), {
     value: defaultSnippet(),
     language: 'brightscript',
-    theme: 'vs-dark',
+    theme: lightMql.matches ? 'vs' : 'vs-dark',
     automaticLayout: true,
     minimap: { enabled: false },
     fontSize: 13,
@@ -1096,6 +1097,9 @@ async function main(): Promise<void> {
     wordWrap: 'on',
     wrappingIndent: 'indent',
     wrappingStrategy: 'advanced'
+  });
+  lightMql.addEventListener('change', (ev) => {
+    monaco.editor.setTheme(ev.matches ? 'vs' : 'vs-dark');
   });
   const model = editor.getModel();
   if (!model) throw new Error('Monaco editor produced no model.');

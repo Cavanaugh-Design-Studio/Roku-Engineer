@@ -21,6 +21,32 @@
   --toggle-track-off: #3f3f4e;
   --toggle-track-on: var(--accent-purple);
   --toggle-thumb: #f4f4f5;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg-deep: #f4f5fa;
+    --bg-primary: #ffffff;
+    --bg-secondary: #eef0f7;
+    --bg-tertiary: #e3e6f2;
+    --bg-elevated: #ffffff;
+    --accent-purple: #6d28d9;
+    --accent-purple-dim: rgba(109, 40, 217, 0.12);
+    --accent-cyan: #0284c7;
+    --accent-green: #059669;
+    --accent-green-dim: rgba(5, 150, 105, 0.12);
+    --accent-red: #dc2626;
+    --accent-red-dim: rgba(220, 38, 38, 0.12);
+    --text-primary: #141726;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    --border: rgba(100, 116, 139, 0.24);
+    --border-hover: rgba(109, 40, 217, 0.38);
+    --bg-hover: #e6e9f4;
+    --toggle-track-off: #cbd5e1;
+    --toggle-thumb: #ffffff;
+    color-scheme: light;
+  }
 }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 /* The hidden attribute must win over component display rules (e.g.

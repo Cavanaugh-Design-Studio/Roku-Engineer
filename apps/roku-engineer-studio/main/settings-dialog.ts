@@ -20,6 +20,8 @@ let settingsWindowRef: (BrowserWindow & { __rdsDestroying?: boolean }) | null = 
  * focused and navigated instead of opening a duplicate.
  */
 function showSettingsDialog(mainWindow: BrowserWindow, initialSection?: string, highlightId?: string) {
+  // Keep the workspace's older MCP shortcut compatible with the Settings tab id.
+  if (initialSection === 'mcp') initialSection = 'mcp-server';
   if (!mainWindow) {
     mainError('Main window not available');
     return;

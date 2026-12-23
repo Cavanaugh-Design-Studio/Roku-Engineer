@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — Windows launch center
+
+- Add a native branded setup/launch window that opens before Node/Python dependencies are installed, with an on-demand per-user GUI host and desktop-shortcut creation.
+- Add per-tool Studio, Yuki CLI, device CLI, and MCP setup; runtime checks; optional WinGet/download actions; isolated Python requirements; bounded background installation logs; cancellation; and checkout setup locking.
+- Add dark/light/system appearance, responsive scrolling, persisted preferences, manual MCP configuration/export, and a static MCP server probe.
+- Route launcher requests to Studio's MCP host settings on cold launch and existing-instance reuse; normalize the older workspace MCP section alias.
+- Connect the existing custom icon to development Studio windows as well as packaged builds.
+
 ## Unreleased — Terminal voice and context improvements
 
 - Expand voice/text controls for help, speech, repeating replies, cached files, context status, compression, and saving conversation; preserve dictated casing and bound recording length.

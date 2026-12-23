@@ -112,6 +112,7 @@ app.on('second-instance', (_event: unknown, argv: string[]) => {
     if (mainWindow.isMinimized()) mainWindow.restore();
     if (!mainWindow.isVisible()) mainWindow.show();
     mainWindow.focus();
+    if (argv.includes('--open-mcp-settings')) openMcpSettingsFromLaunch(mainWindow);
   }
 });
 const { registerConsoleSpillIpc } = require('./main/console-spill');
@@ -125,6 +126,7 @@ const { registerPortTerminalIpc } = require('./main/port-terminal-window');
 const { broadcastPrivacyModeToAllWindows } = require('./main/privacy-broadcast');
 const { S, setLocale, getLocale, effectiveLocale } = require('@shared/strings/index.js');
 const { broadcastLocaleToAllWindows } = require('./main/locale-broadcast');
+const { getSavedThemeMode, initThemeFromSettings, setAndApplyThemeMode } = require('./main/theme');
 const { registerBsFiddleIpc } = require('./main/ipc/bs-fiddle-handlers');
 const { registerDemoAppIpc } = require('./main/ipc/demo-app-handlers');
 const { openStaticAnalysisWindow } = require('./main/static-analysis-window');
@@ -138,6 +140,12 @@ let updaterControls: import('./main/auto-updater').AutoUpdaterControls | null = 
 /** Rebuilds the native application menu in the current locale; set when createWindow runs. */
 let rebuildAppMenu: (() => void) | null = null;
 const { showSettingsDialog } = require('./main/settings-dialog');
+/** Launcher entry point; reuse the existing host configuration UI and writers. */
+function openMcpSettingsFromLaunch(win: import('electron').BrowserWindow): void {
+  if (win.webContents.isLoadingMainFrame()) {
+    win.webContents.once('did-finish-load', () => { if (!win.isDestroyed()) showSettingsDialog(win, 'mcp-server'); });
+  } else showSettingsDialog(win, 'mcp-server');
+}
 const { registerSettingsWindowIpc } = require('./main/settings-window-ipc');
 const { initSettings, loadSettings, saveSettings, registerSettingsIpc } = require('./main/settings');
 const secretStore = require('./main/secret-store') as typeof import('./main/secret-store');
@@ -374,6 +382,7 @@ function createWindow(appState: AppWindowState, opts: { startHidden?: boolean } 
   const MACOS_TRAFFIC_LIGHT_HEIGHT = 14;
   const macTrafficLightY = Math.round(MACOS_TITLEBAR_HEIGHT / 2 - MACOS_TRAFFIC_LIGHT_HEIGHT / 2);
   const win = new BrowserWindow({
+    icon: path.join(__dirname, 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     width: 1400,
     height: 900,
     minWidth: 900,
@@ -832,6 +841,7 @@ app.whenReady().then(() => {
   require('./main/engineer-service').registerEngineerWorkspace();
   registerStripAuxWindowMenus(app);
   initSettings(app);
+  initThemeFromSettings();
   const earlySettings = loadSettings();
   // The last language preference broadcast to renderers. Tracked in memory (NOT re-read from the
   // settings file) so the SetLocale handler can no-op an unchanged save: the Settings save persists
@@ -872,6 +882,12 @@ app.whenReady().then(() => {
     const settings = loadSettings();
     const pref = settings['language'];
     return typeof pref === 'string' && pref.trim() ? pref.trim() : 'system';
+  });
+
+  ipcMain.handle(IPC.GetTheme, () => getSavedThemeMode());
+  ipcMain.handle(IPC.SetTheme, (_event: import('electron').IpcMainInvokeEvent, raw: unknown) => {
+    const mode = setAndApplyThemeMode(raw);
+    return { success: true, mode };
   });
 
   // Language switch from the Settings dropdown: persist the preference, re-label the native
@@ -1050,6 +1066,7 @@ app.whenReady().then(() => {
   const coldStartFilePath = pendingAssociatedOpenPath ?? extractAssociatedFilePathFromArgv(process.argv);
   pendingAssociatedOpenPath = null;
   createWindow(appState, { startHidden: !!coldStartFilePath });
+  if (process.argv.includes('--open-mcp-settings') && mainWindow) openMcpSettingsFromLaunch(mainWindow);
   if (coldStartFilePath) {
     const viewer = openAssociatedFile(undefined, coldStartFilePath);
     // If closing this window leaves nothing visible (the main window was never

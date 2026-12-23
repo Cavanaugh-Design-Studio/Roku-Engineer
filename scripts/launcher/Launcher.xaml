@@ -1,0 +1,125 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Roku Engineer Launch Center" Width="1220" Height="900" MinWidth="940" MinHeight="660" WindowStartupLocation="CenterScreen"
+ WindowStyle="None" ResizeMode="CanResize" Background="{DynamicResource Canvas}" Foreground="{DynamicResource Text}" FontFamily="Segoe UI" FontSize="13">
+ <Window.Resources>
+  <SolidColorBrush x:Key="Canvas" Color="#14161E"/><SolidColorBrush x:Key="Surface" Color="#1D202B"/>
+  <SolidColorBrush x:Key="Sidebar" Color="#10121A"/><SolidColorBrush x:Key="Border" Color="#333645"/>
+  <SolidColorBrush x:Key="Text" Color="#F1EFF8"/><SolidColorBrush x:Key="Muted" Color="#A7AEC3"/>
+  <SolidColorBrush x:Key="Accent" Color="#C4B0F5"/><SolidColorBrush x:Key="AccentInk" Color="#211A35"/>
+  <SolidColorBrush x:Key="Gold" Color="#DFBD86"/><SolidColorBrush x:Key="Hover" Color="#2B2E3D"/>
+  <Style TargetType="Button">
+   <Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="Background" Value="{DynamicResource Surface}"/>
+   <Setter Property="BorderBrush" Value="{DynamicResource Border}"/><Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="Padding" Value="16,10"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="12"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Border Name="ButtonSurface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7" Padding="{TemplateBinding Padding}">
+     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+    </Border><ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ButtonSurface" Property="Opacity" Value="0.78"/></Trigger>
+     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="ButtonSurface" Property="BorderBrush" Value="{DynamicResource Gold}"/></Trigger>
+     <Trigger Property="IsEnabled" Value="False"><Setter TargetName="ButtonSurface" Property="Opacity" Value="0.38"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="{DynamicResource Accent}"/><Setter Property="Foreground" Value="{DynamicResource AccentInk}"/><Setter Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+  <Style x:Key="Quiet" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Foreground" Value="{DynamicResource Muted}"/></Style>
+  <Style x:Key="Nav" TargetType="Button" BasedOn="{StaticResource Quiet}"><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="Margin" Value="0,3"/><Setter Property="Padding" Value="16,13"/></Style>
+  <Style TargetType="TextBox"><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="Background" Value="{DynamicResource Sidebar}"/><Setter Property="BorderBrush" Value="{DynamicResource Border}"/><Setter Property="Padding" Value="12"/><Setter Property="CaretBrush" Value="{DynamicResource Accent}"/></Style>
+  <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+  <Style TargetType="ScrollBar"><Setter Property="Width" Value="10"/><Setter Property="Background" Value="Transparent"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Grid Background="Transparent" Margin="2,0"><Track Name="PART_Track" IsDirectionReversed="True">
+    <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False"/></Track.DecreaseRepeatButton>
+    <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="{DynamicResource Muted}" Opacity="0.4" CornerRadius="4"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+    <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False"/></Track.IncreaseRepeatButton>
+   </Track></Grid></ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="Eyebrow" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="FontSize" Value="10"/><Setter Property="Foreground" Value="{DynamicResource Gold}"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+  <Style x:Key="Body" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="Foreground" Value="{DynamicResource Muted}"/><Setter Property="LineHeight" Value="21"/></Style>
+  <Style x:Key="Card" TargetType="Border"><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="BorderBrush" Value="{DynamicResource Border}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="12"/><Setter Property="Padding" Value="18"/></Style>
+  <Style TargetType="ComboBoxItem"><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="Padding" Value="10,7"/></Style>
+  <Style TargetType="ComboBox"><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox"><Grid>
+    <ToggleButton Focusable="False" IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" Foreground="{TemplateBinding Foreground}">
+     <ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6"><ContentPresenter Margin="10,4" VerticalAlignment="Center"/></Border></ControlTemplate></ToggleButton.Template>
+     <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="20"/></Grid.ColumnDefinitions><ContentPresenter Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="⌄" HorizontalAlignment="Right" Foreground="{DynamicResource Muted}"/></Grid>
+    </ToggleButton>
+    <Popup Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False"><Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="5" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"><ScrollViewer MaxHeight="280"><ItemsPresenter/></ScrollViewer></Border></Popup>
+   </Grid></ControlTemplate></Setter.Value></Setter>
+  </Style>
+ </Window.Resources>
+ <Border BorderBrush="{DynamicResource Border}" BorderThickness="1">
+  <Grid><Grid.RowDefinitions><RowDefinition Height="44"/><RowDefinition Height="*"/><RowDefinition Height="36"/></Grid.RowDefinitions>
+   <Grid Name="TitleDrag" Background="{DynamicResource Sidebar}"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <StackPanel Orientation="Horizontal" Margin="16,0" VerticalAlignment="Center"><Image Name="TitleLogo" Width="22" Height="22" Margin="0,0,10,0"/><TextBlock Text="ROKU ENGINEER" FontWeight="SemiBold" FontSize="10" VerticalAlignment="Center"/><TextBlock Text=" / LAUNCH CENTER" Foreground="{DynamicResource Muted}" FontSize="10" VerticalAlignment="Center"/></StackPanel>
+    <StackPanel Grid.Column="1" Orientation="Horizontal"><Button Name="MinimizeWindow" Content="─" Style="{StaticResource Quiet}" Width="46"/><Button Name="MaximizeWindow" Content="□" Style="{StaticResource Quiet}" Width="46"/><Button Name="CloseWindow" Content="×" Style="{StaticResource Quiet}" FontSize="19" Width="46"/></StackPanel>
+   </Grid>
+   <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="208"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+    <Border Background="{DynamicResource Sidebar}" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,1,0" Padding="20,30,20,18">
+     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><DockPanel LastChildFill="True" MinHeight="620">
+      <StackPanel DockPanel.Dock="Top"><Image Name="BrandLogo" Height="54" Width="54" HorizontalAlignment="Left" Margin="0,0,0,15"/><TextBlock Text="Your development&#x0a;toolkit, connected." FontSize="16" FontWeight="SemiBold" Margin="0,0,0,34"/>
+       <TextBlock Text="WORKSPACE" Style="{StaticResource Eyebrow}" Margin="13,0,0,12"/>
+       <Button Name="NavHome" Content="01    Launch center" Style="{StaticResource Nav}"/><Button Name="NavSetup" Content="02    Environment setup" Style="{StaticResource Nav}"/><Button Name="NavMcp" Content="03    MCP connections" Style="{StaticResource Nav}"/><Button Name="NavLogs" Content="04    Activity log" Style="{StaticResource Nav}"/>
+      </StackPanel>
+      <StackPanel DockPanel.Dock="Bottom"><TextBlock Text="APPEARANCE" Style="{StaticResource Eyebrow}" Margin="0,0,0,8"/>
+       <ComboBox Name="ThemeChoice" Height="34" SelectedIndex="0" Margin="0,0,0,20"><ComboBoxItem Content="Dark" Tag="dark"/><ComboBoxItem Content="Light" Tag="light"/><ComboBoxItem Content="System" Tag="system"/></ComboBox>
+       <Button Name="OpenGuide" Content="User guide ↗" Style="{StaticResource Quiet}"/><Button Name="CreateShortcut" Content="Create desktop shortcut" Style="{StaticResource Quiet}" FontSize="11"/>
+       <TextBlock Text="CAVANAUGH DESIGN STUDIO" Foreground="{DynamicResource Muted}" FontSize="8" Margin="0,22,0,5"/><TextBlock Name="AppVersion" Text="ROKU ENGINEER · 3.0" FontSize="9" Foreground="{DynamicResource Muted}"/>
+      </StackPanel>
+      <Border/>
+     </DockPanel></ScrollViewer>
+    </Border>
+    <Grid Grid.Column="1" Margin="34,22,34,18"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+     <Grid Margin="0,0,0,20"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <TextBlock Name="PageBreadcrumb" Text="Workspace  /  Launch center" Foreground="{DynamicResource Muted}" FontSize="11" VerticalAlignment="Center"/>
+      <Button Name="CancelOperation" Grid.Column="1" Content="Cancel operation" Visibility="Collapsed" Style="{StaticResource Quiet}" Margin="0,0,8,0"/>
+      <Button Name="RefreshChecks" Grid.Column="2" Content="Refresh checks ↻" Padding="13,8"/>
+     </Grid>
+     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <Grid Margin="0,0,8,0">
+       <StackPanel Name="HomePage">
+        <Grid Margin="0,0,0,20"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="175"/></Grid.ColumnDefinitions>
+         <StackPanel><TextBlock Text="FROM FIRST IDEA TO THE BIG SCREEN" Style="{StaticResource Eyebrow}" Margin="0,0,0,12"/><TextBlock Text="Everything you need.&#x0a;Ready when you are." FontSize="32" FontWeight="SemiBold" LineHeight="39"/><TextBlock Text="Set up your environment, choose a tool, and get back to building." Style="{StaticResource Body}" Margin="0,14,0,0"/></StackPanel>
+         <Image Name="HeroLogo" Grid.Column="1" Width="126" Height="126" Opacity="0.92" Margin="20,5,0,0"/>
+        </Grid>
+        <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,22"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="A considered setup. A smoother workflow." FontWeight="SemiBold"/><TextBlock Name="ReadySummary" Text="Checking your local toolchain…" Style="{StaticResource Body}" FontSize="12" Margin="0,4,12,0"/></StackPanel><Button Name="GuidedSetup" Grid.Column="1" Content="Set up your tools →" Style="{StaticResource Primary}" VerticalAlignment="Center"/></Grid></Border>
+        <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+         <Border Style="{StaticResource Card}" Margin="0,0,8,16"><StackPanel><TextBlock Text="01 / DESKTOP" Style="{StaticResource Eyebrow}"/><TextBlock Text="Engineer Studio" FontSize="21" FontWeight="SemiBold" Margin="0,12,0,7"/><TextBlock Text="Build channels, review changes, and work in the complete device lab." Style="{StaticResource Body}" MinHeight="42"/><TextBlock Name="StudioState" Text="Checking…" Foreground="{DynamicResource Accent}" FontSize="11" Margin="0,10,0,10"/><WrapPanel><Button Name="LaunchStudio" Content="Launch Studio ↗" Style="{StaticResource Primary}" Margin="0,0,7,4"/><Button Name="SetupStudio" Content="Set up" Style="{StaticResource Quiet}"/></WrapPanel></StackPanel></Border>
+         <Border Grid.Column="1" Style="{StaticResource Card}" Margin="8,0,0,16"><StackPanel><TextBlock Text="02 / AI TERMINAL" Style="{StaticResource Eyebrow}"/><TextBlock Text="Yuki CLI" FontSize="21" FontWeight="SemiBold" Margin="0,12,0,7"/><TextBlock Text="Chat, dictate requests, and develop with the original Python assistant." Style="{StaticResource Body}" MinHeight="42"/><TextBlock Name="YukiState" Text="Checking…" Foreground="{DynamicResource Accent}" FontSize="11" Margin="0,10,0,10"/><WrapPanel><Button Name="LaunchYuki" Content="Open Yuki CLI ↗" Style="{StaticResource Primary}" Margin="0,0,7,4"/><Button Name="SetupYuki" Content="Set up" Style="{StaticResource Quiet}"/></WrapPanel></StackPanel></Border>
+         <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,8,0"><StackPanel><TextBlock Text="03 / AUTOMATION" Style="{StaticResource Eyebrow}"/><TextBlock Text="Device CLI" FontSize="21" FontWeight="SemiBold" Margin="0,12,0,7"/><TextBlock Text="Discover devices, run commands, and validate Action Scripts." Style="{StaticResource Body}" MinHeight="42"/><TextBlock Name="CliState" Text="Checking…" Foreground="{DynamicResource Accent}" FontSize="11" Margin="0,10,0,10"/><WrapPanel><Button Name="LaunchCli" Content="Open device terminal ↗" Style="{StaticResource Primary}" Margin="0,0,7,4"/><Button Name="SetupCli" Content="Set up" Style="{StaticResource Quiet}"/></WrapPanel></StackPanel></Border>
+         <Border Grid.Column="1" Grid.Row="1" Style="{StaticResource Card}" Margin="8,0,0,0"><StackPanel><TextBlock Text="04 / AI CONNECTIONS" Style="{StaticResource Eyebrow}"/><TextBlock Text="MCP tools" FontSize="21" FontWeight="SemiBold" Margin="0,12,0,7"/><TextBlock Text="Connect your AI host to Studio's tools and live device bridge." Style="{StaticResource Body}" MinHeight="42"/><TextBlock Name="McpState" Text="Checking…" Foreground="{DynamicResource Accent}" FontSize="11" Margin="0,10,0,10"/><WrapPanel><Button Name="LaunchMcp" Content="Connect MCP →" Style="{StaticResource Primary}" Margin="0,0,7,4"/><Button Name="SetupMcp" Content="Set up" Style="{StaticResource Quiet}"/></WrapPanel></StackPanel></Border>
+        </Grid>
+       </StackPanel>
+       <StackPanel Name="SetupPage" Visibility="Collapsed">
+        <TextBlock Text="A DEPENDABLE FOUNDATION" Style="{StaticResource Eyebrow}"/><TextBlock Text="Set up your environment." FontSize="32" FontWeight="SemiBold" Margin="0,12,0,12"/><TextBlock Text="Install just what you need. Existing projects, credentials, and host configurations stay in place." Style="{StaticResource Body}" Margin="0,0,0,24"/>
+        <Grid Margin="0,0,0,22"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <Border Style="{StaticResource Card}" Margin="0,0,8,0"><StackPanel><TextBlock Text="Node.js + npm" FontSize="18" FontWeight="SemiBold"/><TextBlock Name="NodeState" Text="Checking…" Style="{StaticResource Body}" Margin="0,8,0,13"/><WrapPanel><Button Name="InstallNode" Content="Install with WinGet" Margin="0,0,5,5"/><Button Name="DownloadNode" Content="Official download ↗" Style="{StaticResource Quiet}"/></WrapPanel></StackPanel></Border>
+         <Border Grid.Column="1" Style="{StaticResource Card}" Margin="8,0,0,0"><StackPanel><TextBlock Text="Python" FontSize="18" FontWeight="SemiBold"/><TextBlock Name="PythonState" Text="Checking…" Style="{StaticResource Body}" Margin="0,8,0,13"/><WrapPanel><Button Name="InstallPython" Content="Install with WinGet" Margin="0,0,5,5"/><Button Name="DownloadPython" Content="Official download ↗" Style="{StaticResource Quiet}"/></WrapPanel></StackPanel></Border>
+        </Grid>
+        <Border Style="{StaticResource Card}" Margin="0,0,0,22"><StackPanel><TextBlock Text="Choose your setup" FontSize="20" FontWeight="SemiBold"/><TextBlock Text="Runtime installers may request Windows permission. Tool setup installs dependencies into this checkout and its isolated Python environment." Style="{StaticResource Body}" Margin="0,8,0,16"/>
+         <ComboBox Name="ProfileChoice" Height="38" SelectedIndex="0"><ComboBoxItem Content="Complete toolkit — Studio, both CLIs, and MCP" Tag="all"/><ComboBoxItem Content="Engineer Studio + authoring engine" Tag="studio"/><ComboBoxItem Content="Yuki CLI — Python and voice dependencies" Tag="yuki"/><ComboBoxItem Content="Device CLI — Node toolchain" Tag="device-cli"/><ComboBoxItem Content="MCP server — build libraries and configuration" Tag="mcp"/></ComboBox>
+         <TextBlock Name="PlanDetails" Style="{StaticResource Body}" Margin="0,15,0,12"/><CheckBox Name="RepairPackages" Content="Repair shared npm packages (close Studio first)" Foreground="{DynamicResource Muted}" Margin="0,0,0,17"/>
+         <WrapPanel><Button Name="RunSetup" Content="Set up selected tools →" Style="{StaticResource Primary}" Margin="0,0,12,0"/><TextBlock Text="Progress appears in Activity log." Foreground="{DynamicResource Muted}" VerticalAlignment="Center" FontSize="11"/></WrapPanel>
+        </StackPanel></Border>
+        <TextBlock Text="ENVIRONMENT READINESS" Style="{StaticResource Eyebrow}" Margin="0,0,0,12"/>
+        <ItemsControl Name="ReadinessRows"><ItemsControl.ItemTemplate><DataTemplate><Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="4,13"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{Binding Name}" FontWeight="SemiBold"/><TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}" FontSize="11" Margin="0,4,12,0"/></StackPanel><TextBlock Text="{Binding State}" Grid.Column="1" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/></Grid></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+       </StackPanel>
+       <StackPanel Name="McpPage" Visibility="Collapsed">
+        <TextBlock Text="YOUR AI HOST. YOUR ROKU TOOLS." Style="{StaticResource Eyebrow}"/><TextBlock Text="Connect your MCP host." FontSize="32" FontWeight="SemiBold" Margin="0,12,0,12"/><TextBlock Text="MCP runs inside your AI host. Build the server, open Studio for live device tools, then reconnect your host." Style="{StaticResource Body}" Margin="0,0,0,24"/>
+        <Border Style="{StaticResource Card}" Margin="0,0,0,22"><StackPanel><TextBlock Text="01   Build.   02   Connect.   03   Verify." FontSize="19" FontWeight="SemiBold"/><WrapPanel Margin="0,20,0,14"><Button Name="BuildMcp" Content="Build MCP server" Margin="0,0,8,6"/><Button Name="OpenMcpSettings" Content="Open MCP host setup ↗" Style="{StaticResource Primary}" Margin="0,0,8,6"/><Button Name="TestMcp" Content="Test stdio server" Margin="0,0,0,6"/></WrapPanel><TextBlock Name="McpTestResult" Text="The static server test does not send device commands or modify your host." Style="{StaticResource Body}"/></StackPanel></Border>
+        <TextBlock Text="Manual configuration" FontSize="20" FontWeight="SemiBold"/><TextBlock Text="Use the generated absolute path in a host that accepts mcpServers JSON. Merge this entry with existing servers, then restart or reconnect the host. Studio's host setup handles supported host formats for you." Style="{StaticResource Body}" Margin="0,9,0,16"/>
+        <TextBox Name="McpConfig" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" FontFamily="Consolas" FontSize="12" MinHeight="190" VerticalScrollBarVisibility="Auto"/>
+        <WrapPanel Margin="0,14,0,0"><Button Name="CopyMcp" Content="Copy configuration" Margin="0,0,8,0"/><Button Name="SaveMcp" Content="Save JSON…" Style="{StaticResource Quiet}"/></WrapPanel>
+       </StackPanel>
+       <StackPanel Name="LogsPage" Visibility="Collapsed">
+        <TextBlock Text="CLEAR PROGRESS, AT EVERY STEP" Style="{StaticResource Eyebrow}"/><TextBlock Text="Activity log." FontSize="32" FontWeight="SemiBold" Margin="0,12,0,12"/><TextBlock Text="Follow setup output, diagnose an issue, or keep the log with your support report. Common credentials are redacted; review logs before sharing." Style="{StaticResource Body}" Margin="0,0,0,20"/>
+        <WrapPanel Margin="0,0,0,15"><Button Name="OpenLogs" Content="Open logs folder ↗" Margin="0,0,8,0"/><Button Name="CopyLog" Content="Copy recent log" Style="{StaticResource Quiet}"/></WrapPanel>
+        <TextBox Name="ActivityLog" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" FontFamily="Consolas" FontSize="12" Height="390" VerticalScrollBarVisibility="Auto" Text="Environment checks run automatically. Installation starts only when you choose a setup action."/>
+       </StackPanel>
+      </Grid>
+     </ScrollViewer>
+    </Grid>
+   </Grid>
+   <Border Grid.Row="2" Background="{DynamicResource Sidebar}" BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="18,0"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Name="OperationStatus" Text="Checking your environment…" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/><TextBlock Name="CheckoutLabel" Grid.Column="1" Text="LOCAL CHECKOUT" VerticalAlignment="Center" FontSize="9" Foreground="{DynamicResource Accent}" Margin="15,0,0,0"/></Grid></Border>
+  </Grid>
+ </Border>
+</Window>

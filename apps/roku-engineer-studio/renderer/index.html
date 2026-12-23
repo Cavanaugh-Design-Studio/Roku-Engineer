@@ -75,6 +75,49 @@
       --device-shell-padding: 12px;
       --device-section-inset: 12px;
       --device-layout-gap: 12px;
+      color-scheme: dark;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg-deep: #f4f5fa;
+        --bg-primary: #fbfcfe;
+        --bg-secondary: #eef0f7;
+        --bg-tertiary: #e3e6f2;
+        --bg-elevated: #ffffff;
+        --bg-card: rgba(255, 255, 255, 0.94);
+
+        --accent-purple: #6d28d9;
+        --accent-purple-dim: rgba(109, 40, 217, 0.11);
+        --accent-purple-glow: rgba(109, 40, 217, 0.25);
+        --accent-cyan: #0284c7;
+        --accent-green: #059669;
+        --accent-green-dim: rgba(5, 150, 105, 0.12);
+        --accent-red: #dc2626;
+        --accent-red-dim: rgba(220, 38, 38, 0.12);
+        --accent-amber: #d97706;
+        --accent-amber-dim: rgba(217, 119, 6, 0.12);
+
+        --text-primary: #141726;
+        --text-secondary: #475569;
+        --text-muted: #64748b;
+
+        --border: rgba(100, 116, 139, 0.22);
+        --border-hover: rgba(109, 40, 217, 0.36);
+        --border-strong: rgba(109, 40, 217, 0.5);
+        color-scheme: light;
+      }
+      .rsg2-tools-card {
+        background: #ffffff !important;
+        border-color: rgba(109, 40, 217, 0.26) !important;
+      }
+      .rsg2-tools-card pre,
+      .rsg2-tools-card input,
+      .rsg2-tools-card textarea {
+        background: #f4f5fa !important;
+        border-color: rgba(100, 116, 139, 0.28) !important;
+        color: #141726 !important;
+      }
     }
     
     * { box-sizing: border-box; margin: 0; padding: 0; }

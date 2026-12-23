@@ -6,6 +6,7 @@ import type { Dialog, IpcMain, IpcMainInvokeEvent, Menu } from 'electron';
 import { IPC } from '../shared/ipc/channels';
 import { S } from '../shared/strings/index';
 import { loadSettings, saveSettings } from './settings';
+import { getSavedThemeMode, sanitizeThemeMode, setAndApplyThemeMode, type ThemeMode } from './theme';
 import {
   applyMcpClients,
   detectMcpClients,
@@ -96,6 +97,8 @@ export function getCompileDefaults(): Record<TimingKey, number> {
 export type SettingsWindowSavePayload = {
   /** Language preference: a locale code (e.g. 'en') or 'system' to follow the OS. Default 'system'. */
   language: string;
+  /** Theme preference: 'dark' (default) | 'light' | 'system' (follow OS). */
+  theme?: ThemeMode;
   developerModeEnabled: boolean;
   privacyModeEnabled: boolean;
   debugLoggingEnabled: boolean;
@@ -431,6 +434,7 @@ function registerSettingsWindowIpc(
       crashReportingEnabled,
       autoConnectLastDeviceEnabled,
       language,
+      theme: getSavedThemeMode(),
       rememberSidebarToggle,
       rememberPasswordsInKeychain,
       networkInspectorEnabled,
@@ -503,6 +507,9 @@ function registerSettingsWindowIpc(
         settings['autoConnectLastDeviceEnabled'] = !!payload.autoConnectLastDeviceEnabled;
         settings['language'] =
           typeof payload.language === 'string' && payload.language.trim() ? payload.language.trim() : 'system';
+        if (payload.theme !== undefined) {
+          settings['theme'] = sanitizeThemeMode(payload.theme);
+        }
         settings['rememberSidebarToggle'] = !!payload.rememberSidebarToggle;
         settings['rememberPasswordsInKeychain'] = !!payload.rememberPasswordsInKeychain;
         settings['networkInspectorEnabled'] = !!payload.networkInspectorEnabled;
@@ -542,6 +549,9 @@ function registerSettingsWindowIpc(
 
         if (!saveSettings(settings)) {
           return { success: false, error: S.settings.saveWriteFailedError };
+        }
+        if (payload.theme !== undefined) {
+          setAndApplyThemeMode(payload.theme);
         }
 
         const mcpErrors = mcpResults.filter((r) => r.error);

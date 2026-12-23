@@ -14,6 +14,12 @@ body {
   flex-direction: column;
   justify-content: flex-start;
 }
+@media (prefers-color-scheme: light) {
+  body {
+    background: #f5f6fb;
+    color: #161826;
+  }
+}
 /* Icon on the left, name + version stacked on its right; the pair is centered as one block.
    Intro: the icon alone sits at the horizontal centre for a second, then slides left while the
    name + version emerge rightward from behind it into the final centred block. The two shifts are

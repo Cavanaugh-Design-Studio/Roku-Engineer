@@ -409,7 +409,7 @@ async def voice_input(max_retries=3):
 
             console.print("Processing speech...", style="bold yellow")
             text = recognizer.recognize_google(audio)
-            console.print(f"You said: {text}", style="cyan")
+            console.print(f"You said: {text}", style="purple")
             return text  # Preserve project names, paths, and dictated code casing.
         except sr.WaitTimeoutError:
             console.print(
@@ -573,7 +573,7 @@ def context_status():
 async def get_user_input(prompt="You: "):
     style = Style.from_dict(
         {
-            "prompt": "cyan bold",
+            "prompt": "purple bold",
         }
     )
     session = PromptSession(style=style)
@@ -1007,7 +1007,7 @@ async def edit_and_apply_multiple(files, project_context, is_automode=False):
                     Panel(
                         f"File: {path}\nThe following SEARCH/REPLACE blocks have been generated:",
                         title="Edit Instructions",
-                        style="cyan",
+                        style="purple",
                     )
                 )
                 for i, block in enumerate(edit_instructions, 1):
@@ -1101,7 +1101,7 @@ async def apply_edits(file_path, edit_instructions, original_content):
         TextColumn("[progress.percentage]{task.percentage:>3.0f}%"),
         console=console,
     ) as progress:
-        edit_task = progress.add_task("[cyan]Applying edits...", total=total_edits)
+        edit_task = progress.add_task("[purple]Applying edits...", total=total_edits)
 
         for i, edit in enumerate(edit_instructions, 1):
             search_content = edit["search"].strip()
@@ -1139,7 +1139,7 @@ async def apply_edits(file_path, edit_instructions, original_content):
                         Panel(
                             diff_result,
                             title=f"Changes in {file_path} ({i}/{total_edits}) - Similarity: {similarity:.2f}",
-                            style="cyan",
+                            style="purple",
                         )
                     )
                     console_output.append(
@@ -3291,7 +3291,7 @@ async def interactive_command_menu():
 
         # Display menu
         menu_table = Table(title="🚀 Roku Engineer - Main Menu", show_header=False)
-        menu_table.add_column("Option", style="bold cyan", width=8)
+        menu_table.add_column("Option", style="bold purple", width=8)
         menu_table.add_column("Description", style="white")
 
         for key, (desc, _) in menu_options.items():
@@ -3417,7 +3417,7 @@ async def decide_retry(tool_checker_response, edit_results, tool_input):
             Panel(
                 f"Retry decision: {json.dumps(retry_decision, indent=2)}",
                 title="Retry Decision",
-                style="bold cyan",
+                style="bold purple",
             )
         )
         return retry_decision
@@ -3792,7 +3792,7 @@ def display_token_usage():
     from rich.box import ROUNDED
 
     table = Table(box=ROUNDED)
-    table.add_column("Model", style="cyan")
+    table.add_column("Model", style="purple")
     table.add_column("Input", style="magenta")
     table.add_column("Output", style="magenta")
     table.add_column("Cache Write", style="blue")
@@ -3917,10 +3917,10 @@ def display_smart_menu():
         greeting = "Good evening"
 
     # Context-aware welcome
-    welcome_text = f"[bold cyan]{greeting}! Welcome to Roku Engineer[/bold cyan]\n"
+    welcome_text = f"[bold purple]{greeting}! Welcome to Roku Engineer[/bold purple]\n"
     console.print(f"[bold magenta]{roku_ascii}[/bold magenta]")
     console.print(
-        "[bold cyan]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[/bold cyan]"
+        "[bold purple]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[/bold purple]"
     )
     console.print(
         "[bold white]🎬 Professional Roku Channel Development Suite[/bold white]"
@@ -3929,7 +3929,7 @@ def display_smart_menu():
         f"[dim]Yuki • {MAINMODEL} • BrightScript / SceneGraph / RSG 2.0[/dim]"
     )
     console.print(
-        "[bold cyan]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[/bold cyan]\n"
+        "[bold purple]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[/bold purple]\n"
     )
 
     if has_project:
@@ -3967,7 +3967,7 @@ def display_smart_menu():
     quick_commands = Table(
         show_header=False, show_lines=False, padding=(0, 1), box=None
     )
-    quick_commands.add_column(style="cyan")
+    quick_commands.add_column(style="purple")
     quick_commands.add_column(style="dim")
     quick_commands.add_row("Quick start:", "Just type what you want to do naturally!")
     quick_commands.add_row("Voice mode:", "Type 'voice' for hands-free interaction")
@@ -3979,7 +3979,7 @@ def display_smart_menu():
 
 def help_menu():
     help_text = """
-    [bold cyan]Roku Engineer Help Menu[/bold cyan]
+    [bold purple]Roku Engineer Help Menu[/bold purple]
     
     [bold]General Commands:[/bold]
     - [green]help[/green]: Show this help menu
@@ -4040,7 +4040,7 @@ async def test_voice_mode():
             console.print(Panel("Exited voice input test mode.", style="bold green"))
             break
         elif command_result:
-            console.print(Panel(command_result, style="cyan"))
+            console.print(Panel(command_result, style="purple"))
 
     console.print(Panel("Voice input test completed.", style="bold green"))
 
@@ -4077,10 +4077,10 @@ async def main():
                     )
                 )
                 if command_result:
-                    console.print(Panel(command_result, style="cyan"))
+                    console.print(Panel(command_result, style="purple"))
                 continue
             elif command_result:
-                console.print(Panel(command_result, style="cyan"))
+                console.print(Panel(command_result, style="purple"))
                 if use_tts and tts_enabled:
                     await text_to_speech(command_result)
                 continue
@@ -4095,7 +4095,7 @@ async def main():
         if normalized in VOICE_COMMANDS:
             _, result = process_voice_command(user_input)
             if result:
-                console.print(Panel(result, style="cyan"))
+                console.print(Panel(result, style="purple"))
             continue
 
         if user_input.lower() == "exit":

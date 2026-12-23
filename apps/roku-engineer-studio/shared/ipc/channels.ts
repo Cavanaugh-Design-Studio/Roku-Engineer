@@ -366,6 +366,12 @@ export const IPC = {
   /** Main → all renderers: the language preference changed; each window re-resolves and
    *  retranslates in place (no reload). Payload is the preference string. */
   LocaleChanged: 'locale-changed',
+  /** Renderer → main: current persisted theme mode ('dark' | 'light' | 'system'). */
+  GetTheme: 'get-theme',
+  /** Renderer → main: persist theme mode, update Electron nativeTheme.themeSource, and fan out. */
+  SetTheme: 'set-theme',
+  /** Main → all renderers: theme preference changed ('dark' | 'light' | 'system'). */
+  ThemeChanged: 'theme-changed',
   DebugLoggingChanged: 'debug-logging-changed',
   /** Main → main window: an uncaught exception/rejection fired in the main process. Payload is
    *  `{ message, stack, timestamp }` — shown in the same crash-report modal renderer errors use. */

@@ -309,3 +309,62 @@ body.engineer-mode .ew{display:flex}
 @media(max-height:720px){.ew-sidebar{padding-top:16px}.ew-brand{padding-bottom:18px!important}.ew-project-switch{margin-bottom:20px}.ew-lab-label{margin-top:18px}.ew-sidebar-bottom{padding-top:24px}.ew-chat-intro{padding-top:10px}.ew-chat-orbit{margin-bottom:14px}.ew-chat-intro h2{font-size:18px}.ew-chat-intro>p{margin:10px 0 18px}.ew-dialog{max-height:90vh}.ew-diff-panes pre{max-height:38vh}}
 @media(max-height:600px){.ew-header,.ew-yuki>header{height:48px}.ew-editor-content{padding:14px}.ew-editor-content .ew-view-heading{margin-bottom:10px}.ew-editor-content .ew-eyebrow{display:none}.ew-editor-content .ew-view-heading h1{font-size:18px;margin:0}.ew-file-sidebar{padding:10px 0}.ew-chat-bottom{padding-bottom:10px}.ew-chat-bottom>p{display:none}.ew-dialog{padding:18px}.ew-dialog-heading h2{font-size:18px}.ew-dialog-description{margin-bottom:12px!important}.ew-dialog-actions{margin-top:14px}.ew-diff-panes pre{min-height:100px}}
 @media(max-width:800px) and (max-height:600px){.ew-file-sidebar{height:90px}.ew-file-sidebar>input{margin-bottom:5px;padding:5px 8px}.ew-file{padding:5px!important}}
+/* Light mode palette — activated when Electron nativeTheme.themeSource resolves to light (Theme: Light or System on light OS) */
+@media(prefers-color-scheme:light){
+  :root{--bg-deep:#f4f5fa;--bg-primary:#fbfcfe;--bg-secondary:#eef0f7;--bg-tertiary:#e3e6f2;--bg-elevated:#ffffff;--bg-card:#ffffff;--accent-purple:#6d28d9;--accent-purple-dim:#6d28d918;--accent-purple-glow:#6d28d92e;--accent-cyan:#0284c7;--text-primary:#161826;--text-secondary:#4b5168;--text-muted:#6c728a;--border:#16182618;--border-hover:#6d28d945;--border-strong:#6d28d966}
+  .ew{color:#161826;background:#f5f6fb;--ew-text:#161826;--ew-muted:#575d75;--ew-border:#16182618;--ew-purple:#6d28d9;--ew-panel:#ffffff;--ew-amber:#b45309}
+  .ew-sidebar{background:#eceef6}
+  .ew-brand>span:nth-child(2){color:#222538}
+  .ew-monogram{color:#5b21b6;border-color:#6d28d944;background:#6d28d912}
+  .ew-project-switch{background:#ffffff!important;border-color:#1618261f!important}
+  .ew-project-switch>svg{color:#6d28d9}
+  .ew-sidebar nav button,.ew-sidebar-bottom>button{color:#494f66}
+  .ew-sidebar nav button:hover,.ew-sidebar-bottom>button:hover{background:#1618260a;color:#161826}
+  .ew-sidebar nav button.active{color:#5b21b6;background:#6d28d914;box-shadow:inset 2px 0 #6d28d9}
+  .ew-sidebar nav button small{background:#6d28d910;border-color:#6d28d926;color:#5b21b6}
+  .ew-local-note{color:#494f66}
+  .ew-main{background:radial-gradient(ellipse at 100% 0,#6d28d90d,transparent 55%),#f5f6fb}
+  .ew-header b{color:#1f2336}
+  .ew kbd{border-color:#16182622;background:#ffffff;color:#555b73}
+  .ew-icon-button{color:#555b73!important}
+  .ew-icon-button:hover{color:#5b21b6!important;background:#1618260d!important}
+  .ew-hero em{color:#6d28d9}
+  .ew-hero p:not(.ew-eyebrow),.ew-view-heading p:not(.ew-eyebrow),.ew-integration p,.ew-readiness-grid p,.ew-empty>p:not(.ew-eyebrow),.ew-settings-form p{color:#525870}
+  .ew input,.ew textarea,.ew select,.ew-dialog input:not([type=checkbox]),.ew-dialog select{color:#161826;background:#ffffff;border-color:#16182626}
+  .ew-settings-form select{width:100%;font-size:11px}
+  .ew-settings-form label,.ew-create-form label{color:#2c3147}
+  .ew-button{background:#ffffff!important;border-color:#16182624!important;color:#1f2336}
+  .ew-button:hover{background:#f0effa!important;border-color:#6d28d955!important}
+  .ew-primary{background:#6d28d9!important;border-color:#6d28d9!important;color:#ffffff!important}
+  .ew-primary:hover{background:#5b21b6!important;border-color:#5b21b6!important}
+  .ew-launchers>button,.ew-integration,.ew-readiness-grid article,.ew-settings-form section{background:#ffffff;border-color:#1618261a}
+  .ew-launchers b{color:#161826}
+  .ew-card-link,.ew-section-heading button,.ew-toolchain button{color:#5b21b6}
+  .ew-current-project{border-color:#16182626;background:#ffffff88}
+  .ew-yuki{background:#eff1f8}
+  .ew-chat-intro h2{color:#1e2235}
+  .ew-chat-intro button{background:#ffffff;border-color:#1618261a;color:#3d4259}
+  .ew-chat form,.ew-chat-bottom form{background:#ffffff;border-color:#16182624}
+  .ew-chat-bottom form>div>button:last-child{background:#6d28d9;color:#ffffff}
+  .ew-message p{color:#1f2336}
+  .ew-user p{background:#ffffff;border-color:#1618261a;color:#2a2f45}
+  .ew-proposal{background:#ffffff;border-color:#6d28d938}
+  .ew-editor,#ewCode,#ewReport,.ew-diff-panes section{background:#ffffff;color:#1e2235}
+  .ew-file{color:#494f66!important}
+  .ew-file:hover{background:#1618260a!important}
+  .ew-file.selected{background:#6d28d914!important;color:#5b21b6!important}
+  #ewFilePath{color:#353a50}
+  .ew-lint{background:#f3f0ff;color:#3b2868;border-top-color:#6d28d933}
+  .ew-report-passed{color:#047857}
+  .ew-report-failed{color:#b91c1c}
+  .ew-report-warnings{color:#b45309}
+  .ew-toast{background:#ffffff;color:#1e2235;border-color:#6d28d955;box-shadow:0 8px 30px #16182622}
+  .ew-toast.is-error{background:#fef2f2;border-color:#ef444466;color:#991b1b}
+  .ew-dialog{background:#ffffff;color:#161826;border-color:#16182624;box-shadow:0 24px 80px #16182633}
+  .ew-dialog-description,.ew-dialog p{color:#525870}
+  .ew-diff-panes pre{color:#23283d}
+  .ew-mode-switch{background:#1618260a;border-color:#1618261a}
+  .ew-mode-switch button{color:#4b5168}
+  .ew-mode-switch button[aria-pressed=true]{background:#6d28d91c;color:#5b21b6}
+  .ew-assistant-toggle{color:#5b21b6!important;border-color:#6d28d938!important}
+}

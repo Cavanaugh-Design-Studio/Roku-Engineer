@@ -86,7 +86,7 @@ function boot(): void {
   let chatBusy = false;
   let report: { report: string; status: string; scope: string; at: string } | null = null;
   let lastPackage: { path: string; size: number; sha256: string } | null = null;
-  let config: { model: string; python: string; hasKey: boolean; encryptedStorage: boolean; engineDir: string } | null = null;
+  let config: { model: string; python: string; theme?: 'dark' | 'light' | 'system'; hasKey: boolean; encryptedStorage: boolean; engineDir: string } | null = null;
   let messages: AgentMessage[] = [];
   let proposals: { proposal: Proposal; messageIndex: number; applied: boolean }[] = [];
   let toastTimer: ReturnType<typeof setTimeout>;
@@ -228,19 +228,26 @@ function boot(): void {
     }
   }
   function renderSettings(): void {
-    content.innerHTML = `<div class="ew-view-heading"><div><p class="ew-eyebrow">MAKE IT YOURS</p><h1>Workspace settings.</h1><p>Project tools work offline. Configure Anthropic to use Yuki.</p></div></div><form id="ewSettingsForm" class="ew-settings-form"><section><h2>${icon('spark')} Yuki assistant</h2><label for="ewModel">Anthropic model ID</label><input id="ewModel" name="model" required pattern="[a-zA-Z0-9_.:-]{1,120}" placeholder="Your account's model ID"><p>Use a model available to your Anthropic account. Availability and billing are managed by Anthropic.</p><label for="ewApiKey">API key <span id="ewKeyStatus"></span></label><input id="ewApiKey" name="apiKey" type="password" autocomplete="off" placeholder="Leave blank to keep the current key"><p id="ewEncryptionNote">Stored through the operating system's encrypted storage. The renderer never receives the saved key.</p><label class="ew-checkbox"><input id="ewClearKey" type="checkbox"> Remove the saved key (environment keys remain available)</label></section><section><h2>${icon('code')} Python engine</h2><label for="ewPython">Python executable</label><input id="ewPython" name="python" placeholder="Automatic (.venv, then python)"><p>Install Python and run <code>python -m pip install -r requirements.txt</code> in the engine folder. A project-local .venv is detected automatically.</p><label>Engine folder</label><code id="ewEnginePath" class="ew-engine-path"></code></section><div><button class="ew-button ew-primary" type="submit">Save settings</button><button class="ew-button" type="button" data-action="test-runtime">Test Python connection</button></div><div class="ew-disclosure">Your project is local. Chat sends messages and files Yuki reads to Anthropic. Do not put secrets in source files or chat. Existing CLI voice mode, web research, and automode remain available through <code>python roku_engineer.py</code>.</div></form>`;
+    content.innerHTML = `<div class="ew-view-heading"><div><p class="ew-eyebrow">MAKE IT YOURS</p><h1>Workspace settings.</h1><p>Project tools work offline. Configure appearance, Anthropic, and Python.</p></div></div><form id="ewSettingsForm" class="ew-settings-form"><section><h2>${icon('settings')} Appearance</h2><label for="ewTheme">Color theme</label><select id="ewTheme" name="theme"><option value="dark">Dark (Studio default)</option><option value="light">Light</option><option value="system">System (Follow OS)</option></select><p>Applies immediately across Engineer Workspace, Device Lab, and auxiliary windows.</p></section><section><h2>${icon('spark')} Yuki assistant</h2><label for="ewModel">Anthropic model ID</label><input id="ewModel" name="model" required pattern="[a-zA-Z0-9_.:-]{1,120}" placeholder="Your account's model ID"><p>Use a model available to your Anthropic account. Availability and billing are managed by Anthropic.</p><label for="ewApiKey">API key <span id="ewKeyStatus"></span></label><input id="ewApiKey" name="apiKey" type="password" autocomplete="off" placeholder="Leave blank to keep the current key"><p id="ewEncryptionNote">Stored through the operating system's encrypted storage. The renderer never receives the saved key.</p><label class="ew-checkbox"><input id="ewClearKey" type="checkbox"> Remove the saved key (environment keys remain available)</label></section><section><h2>${icon('code')} Python engine</h2><label for="ewPython">Python executable</label><input id="ewPython" name="python" placeholder="Automatic (.venv, then python)"><p>Install Python and run <code>python -m pip install -r requirements.txt</code> in the engine folder. A project-local .venv is detected automatically.</p><label>Engine folder</label><code id="ewEnginePath" class="ew-engine-path"></code></section><div><button class="ew-button ew-primary" type="submit">Save settings</button><button class="ew-button" type="button" data-action="test-runtime">Test Python connection</button></div><div class="ew-disclosure">Your project is local. Chat sends messages and files Yuki reads to Anthropic. Do not put secrets in source files or chat. Existing CLI voice mode, web research, and automode remain available through <code>python roku_engineer.py</code>.</div></form>`;
     if (config) {
+      content.querySelector<HTMLSelectElement>('#ewTheme')!.value = config.theme ?? 'dark';
       content.querySelector<HTMLInputElement>('#ewModel')!.value = config.model;
       content.querySelector<HTMLInputElement>('#ewPython')!.value = config.python;
       content.querySelector('#ewKeyStatus')!.textContent = config.hasKey ? 'Configured' : 'Not configured';
       content.querySelector('#ewEnginePath')!.textContent = config.engineDir;
       if (!config.encryptedStorage) { content.querySelector<HTMLInputElement>('#ewApiKey')!.disabled = true; content.querySelector('#ewEncryptionNote')!.textContent = 'Encrypted storage is unavailable. Set ANTHROPIC_API_KEY in your environment to enable Yuki.'; }
     }
+    const themeSelect = content.querySelector<HTMLSelectElement>('#ewTheme')!;
+    themeSelect.onchange = () => {
+      void (async () => {
+        config = await request({ action: 'configure', theme: themeSelect.value as 'dark' | 'light' | 'system' });
+      })();
+    };
     content.querySelector<HTMLFormElement>('#ewSettingsForm')!.onsubmit = event => {
       event.preventDefault();
       const key = content.querySelector<HTMLInputElement>('#ewApiKey')!;
       void work('Saving workspace settings…', async () => {
-        config = await request({ action: 'configure', model: content.querySelector<HTMLInputElement>('#ewModel')!.value, python: content.querySelector<HTMLInputElement>('#ewPython')!.value, apiKey: key.value, clearKey: content.querySelector<HTMLInputElement>('#ewClearKey')!.checked });
+        config = await request({ action: 'configure', theme: themeSelect.value as 'dark' | 'light' | 'system', model: content.querySelector<HTMLInputElement>('#ewModel')!.value, python: content.querySelector<HTMLInputElement>('#ewPython')!.value, apiKey: key.value, clearKey: content.querySelector<HTMLInputElement>('#ewClearKey')!.checked });
         key.value = ''; updateConfig(); renderSettings(); notify('Workspace settings saved.');
       });
     };

@@ -10,6 +10,7 @@ import type { Project, WorkspaceRequest } from '../shared/engineer';
 import { runEngine } from './engineer-runtime';
 import { runEngineerAgent } from './engineer-agent';
 import { getRkStatus, runRkCommand } from './rk-runner';
+import { getSavedThemeMode, setAndApplyThemeMode } from './theme';
 
 type Preferences = { model?: string; python?: string; encryptedKey?: string; recentRoot?: string; trustedRkRoots?: string[] };
 type Session = { root?: string; revision: string; artifact?: string; running?: boolean; controller?: AbortController };
@@ -57,6 +58,7 @@ export function registerEngineerWorkspace(): void {
     hasKey: Boolean(apiKey()), encryptedStorage: safeStorage.isEncryptionAvailable() && (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text'),
     model: preferences.model || envValues().MAINMODEL || 'claude-opus-5-6',
     python: preferences.python || envValues().ROKU_ENGINEER_PYTHON || '',
+    theme: getSavedThemeMode(),
     engineDir,
   });
   const call = (session: Session, request: Record<string, unknown>, signal?: AbortSignal) => runEngine(
@@ -92,6 +94,9 @@ export function registerEngineerWorkspace(): void {
             if (typeof request.python === 'string') {
               if (request.python.length > 1024 || /[\r\n\0]/.test(request.python)) throw new Error('Invalid Python executable.');
               preferences.python = request.python.trim();
+            }
+            if (request.theme !== undefined) {
+              setAndApplyThemeMode(request.theme);
             }
             if (request.clearKey) delete preferences.encryptedKey;
             if (request.apiKey?.trim()) {

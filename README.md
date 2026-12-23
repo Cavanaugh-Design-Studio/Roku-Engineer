@@ -62,6 +62,8 @@ These screenshots come from the running desktop application. Resize the window, 
 
 ## Run from source
 
+On Windows, double-click [Roku Engineer Launcher.cmd](<Roku Engineer Launcher.cmd>) for guided setup and launch buttons for Studio, Yuki CLI, the device CLI, and MCP connections. It includes per-tool setup, readiness checks, install logs, and dark/light/system themes. See the [launch center guide](docs/launcher.md). With dependencies already installed, `npm run launcher` opens the same center.
+
 Requirements: **Node.js 24.17+**, npm, and **Python 3.10+**. Python 3.13 on Windows is included in local verification. Hardware workflows require a Roku device; project tools work without one.
 
 ```bash

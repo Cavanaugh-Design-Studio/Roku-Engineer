@@ -19,11 +19,15 @@ jobs:
       - run: npm test
       - run: npm run engine:test
       - run: npm run test:engineer
+      - run: npm run launcher:test
+      - run: powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File scripts/launcher/Start-Launcher.ps1 -BuildOnly
       - run: npm run studio:build
       - run: npm run ci:remote-check
       - run: npm run smoke:transports
+      - run: npm run launcher:mcp-check
       - run: npm run studio:smoke
       - run: node scripts/verify-window-controls.mjs
+      - run: node scripts/verify-launcher-integration.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
