@@ -8,7 +8,7 @@ import unittest
 import zipfile
 import xml.etree.ElementTree as ET
 
-from engineer_bridge import dispatch, scoped, digest, apply_changes
+from engineer_bridge import dispatch, scoped
 
 
 class WorkspaceTests(unittest.TestCase):
@@ -65,7 +65,11 @@ class WorkspaceTests(unittest.TestCase):
     def test_duplicate_changes_are_rejected(self):
         change = {"path": "new.brs", "content": "new", "beforeSha256": None}
         with self.assertRaisesRegex(ValueError, "Duplicate"):
-            apply_changes(self.root, [change, change])
+            # Use the public bridge, which canonicalizes the selected root.
+            # Windows runners can expose TEMP through a short-name alias.
+            self.call("apply", changes=[change, change])
+        self.assertFalse((self.root / "new.brs").exists())
+        self.assertFalse((self.root / ".engineer").exists())
 
     def test_generator_preview_is_read_only_then_apply_is_explicit(self):
         before = self.call("project")
