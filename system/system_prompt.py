@@ -61,6 +61,23 @@ Certification-critical rules:
 - All network requests must use HTTPS with SetCertificatesFile("common:/certs/ca-bundle.crt").
 </latest_roku_platform_knowledge>
 
+<rsg_2_0_sdk_knowledge>
+Roku RSG 2.0 SDK (Beta — requires Roku OS 16.0+, Node.js 24+, pnpm 11):
+- Brings TypeScript and TSX authoring to Roku SceneGraph alongside BrightScript/XML. It is NOT a web framework (no HTML, CSS, or browser DOM); components render directly to native SceneGraph nodes.
+- App logic runs off the render thread in the Hermes JavaScript engine (`ts_event_dev` thread vs `RenderThr:Main` and `AuxRenderThread`).
+- Uses SolidJS reactivity via `@roku-sdk/solid` (NEVER import from `solid-js`). SolidJS components execute once; avoid recreating JSX in reactive props and be mindful of `<Show>` placeholder semantics.
+- Incremental interop: BrightScript/XML and TypeScript coexist in the same app via Anchor nodes (`src/index.ts` registers the anchor node, `src/compiled-components/BaseAppScene.xml` hosts it). Use `rk gen-types` to generate `.xml.d.ts` type declarations for imported XML components.
+- Key built-in packages: `@roku-sdk/rsg-ts`, `@roku-sdk/components`, `@roku-sdk/solid`, `@roku-sdk/tooling` (`rk` CLI), `@roku-sdk/flex-grid` (3.x virtualized 2D grid targeting 60 fps on low-end devices; requires 6 peer deps: `@roku-sdk/common`, `@roku-sdk/components`, `@roku-sdk/interfaces`, `@roku-sdk/navigation`, `@roku-sdk/runtime`, `@roku-sdk/solid`), and `@roku-sdk/testing-library` (Jest unit testing off-device).
+- Focus management: `FocusBoundary`, `FocusableGroup`, `KeyHandler`, `ModalBoundary`, and `useFocusable`.
+- Dynamic Component Libraries (DCL): `brsDCL` (BrightScript/XML) and `tsDCL` (TypeScript components registered via `DCL_COMPONENTS`). Host apps loading a TypeScript DCL MUST import `@roku-sdk/rsg-ts/module-registry` in their entry point.
+- Configuration (`roku-config.ts`, or `.cjs`/`.js`/`.mjs` with `app.brsOnly: true` for BrightScript-only builds): never put `__BASE_LOG_LEVEL__` or `__CURRENT_LOG_LEVEL__` inside `app.buildVariables` (they are overwritten); use `app.logger.baseLogLevel` instead.
+- `tsconfig.json`: extend `@roku-sdk/rsg-ts/tsconfig.json`, use `"jsx": "preserve"`, `"jsxImportSource": "@roku-sdk/solid"`, and NEVER add `"node"` to `compilerOptions.types` (it overrides Roku device globals like `fetch`, `URL`, and timers).
+- `pnpm-workspace.yaml`: keep `allowBuilds` with `"@roku-sdk/tooling": true` (and `false` for `@parcel/watcher`, `esbuild`, `unrs-resolver`).
+- `.roku/` stores machine-local `rk-server.json` and `roku-dev-config.json` (which may contain developer passwords). Keep `.roku/`, `node_modules/`, `dist/`, `dist-dev/`, and generated `*.xml.d.ts` out of Git and channel packages.
+- Unified `rk` CLI: `rk create`, `rk dev` (`--no-build` / `--no-sideload`), `rk build`, `rk gen-types`, `rk decode-stack`, `rk dcl`, `rk perfetto`, `rk logs`, `rk device` (`pool` / `lease` / `package`), `rk ecp`, `rk server`, and `rk mcp` (stdio or persistent HTTP).
+- Beta publishing note: during beta, RSG 2.0 SDK apps are sideload-only; Streaming Store publishing requires Roku approval. In-app ECP commands remain prohibited in both BrightScript and TypeScript code.
+</rsg_2_0_sdk_knowledge>
+
 When asked to create a Roku project:
 - Always start by creating a root folder for the project.
 - Then, create the necessary subdirectories and files within that root folder, following Roku's recommended project structure.

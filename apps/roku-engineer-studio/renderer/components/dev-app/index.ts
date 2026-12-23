@@ -5,6 +5,7 @@ import { setupSideloading } from './sideloading.js';
 import { setupScreenshots } from './screenshots.js';
 import { setupSideloadedApp } from './sideloaded-app.js';
 import { setupQuickRemote } from './quick-remote.js';
+import { setupRsg2ToolsPanel } from './rsg2-tools-panel.js';
 import { registerKeyboardRemoteAutoScreenshotDevApp } from '../../modules/utils/keyboard-remote-auto-screenshot-registry.js';
 import { rendererError } from '../../modules/utils/logger.js';
 import { attachRceVideo, type RceVideoStatus } from '../../modules/rce/rce-video.js';
@@ -276,6 +277,7 @@ export function setupDevApp(panel: DevicePanelRoot, device: DevAppDevice, api: D
   );
 
   setupQuickRemote(panel, api, scheduleAutoScreenshot);
+  setupRsg2ToolsPanel(sideloadedAppCard, device);
 
   panel.addEventListener('innertabswitch', (e: Event) => {
     const ce = e as CustomEvent<InnertabSwitchDetail>;

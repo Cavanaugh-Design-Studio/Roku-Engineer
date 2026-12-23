@@ -1,7 +1,7 @@
 # 🚀 Roku Engineer — AI-Powered Roku Channel Builder
 
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
-[![Claude Sonnet 4.6](https://img.shields.io/badge/AI-Claude%20Sonnet%205.5-orange.svg)](https://www.anthropic.com/)
+[![Claude Sonnet 5.6](https://img.shields.io/badge/AI-Claude%20Sonnet%205.5-orange.svg)](https://www.anthropic.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Roku OS 14/15/16](https://img.shields.io/badge/Roku%20OS-14%2F15%2F16-purple.svg)](https://developer.roku.com/)
 [![SGDEX](https://img.shields.io/badge/SGDEX-Supported-green.svg)](https://developer.roku.com/docs/developer-program/libraries/sgdex/sgdex-guide.md)
@@ -21,7 +21,7 @@ From a basic SceneGraph app to a full **SVOD/AVOD channel** with deep linking, c
 ## ✨ What's New in v2.1
 
 | Feature | Description |
-|---|---|
+| --- | --- |
 | 🧠 **roAppMemoryMonitor Integration** | Mandatory for certification as of **Oct 1, 2026** — new projects and the `generate_memory_monitor` tool wire up OS 15.2+ low-memory threshold alerts (80/85/90/95%) with a `roDeviceInfo` fallback |
 | 🔌 **WebSockets (OS 16.0)** | `generate_websocket_handler` scaffolds an `roWebSocket` Task for bi-directional server communication |
 | 📡 **Server-Sent Events (OS 16.0)** | `generate_sse_handler` scaffolds a Task consuming `roUrlTransfer.AsyncGetSSEvents()` / `roSSEvent` streams |
@@ -100,6 +100,7 @@ You: Create a new SGDEX video streaming channel called "StreamFlow"
 ```
 
 Yuki will:
+
 - Scaffold a full project directory with `components/`, `source/`, `images/`, `locale/`
 - Generate a `manifest` with all required certification fields
 - Create a `GridView` MainScene using SGDEX
@@ -140,7 +141,7 @@ You: Pull the debug logs from my Roku device at 192.168.1.42
 ### 🏗️ Project Types
 
 | Type | Description |
-|---|---|
+| --- | --- |
 | `basic` | Standard SceneGraph Scene with BrightScript main loop |
 | `sgdex` | SGDEX GridView as MainScene, wired for content feeds |
 | `grid` | Custom RowList/grid layout with item navigation |
@@ -161,6 +162,7 @@ You: Generate a deep link handler for my project
 ### 📡 Content Feed Integration
 
 Creates a `ContentFeedTask` component that:
+
 - Issues authenticated HTTP requests via `roUrlTransfer`
 - Parses JSON **or** XML/MRSS payloads
 - Populates a `ContentNode` tree compatible with SGDEX `GridView`
@@ -172,6 +174,7 @@ You: Generate a JSON content feed handler for my streaming channel
 ### 📢 Roku Advertising Framework (RAF)
 
 Scaffolds a `RafTask.brs` component using the `Roku_Ads` library with:
+
 - `adUrl` field for dynamic ad tag injection
 - Standard ad rendering loop
 - Output signaling for post-ad continuation
@@ -183,6 +186,7 @@ You: Add RAF ad integration to my channel
 ### 🧠 Memory Monitoring (Certification Required)
 
 As of **October 1, 2026**, every published app must integrate `roAppMemoryMonitor` — Static Analysis errors block publishing otherwise. The `generate_memory_monitor` tool creates `source/MemoryMonitor.brs` with:
+
 - `EnableMemoryWarningEvent()` subscription and `roAppMemoryNotificationEvent` handling (OS 15.2+ threshold alerts at 80/85/90/95% of the app memory limit)
 - Full coverage stats: `GetMemoryLimitPercent()`, `GetChannelAvailableMemory()`, `GetChannelMemoryLimit()`
 - `roDeviceInfo.EnableLowGeneralMemoryEvent()` fallback for devices without `roAppMemoryMonitor`
@@ -212,6 +216,7 @@ You: Add rounded corners with a purple gradient to my grid posters
 ### 💳 Roku Pay (SVOD/TVOD)
 
 `generate_roku_pay_integration` creates `source/RokuPay.brs` with:
+
 - Entitlement checks on every launch and resume (`getPurchases`) — certification-required for SVOD/TVOD channels
 - Catalog browsing (`doBrowse`) and purchase flows (`doOrder`)
 - The OS 16.0+ `GetRokuCustomerId` command for user identification without a prior purchase
@@ -223,7 +228,7 @@ You: Add Roku Pay subscription support with entitlement checks
 ### 📺 Device Interaction (Developer Mode)
 
 | Tool | What it does |
-|---|---|
+| --- | --- |
 | `get_roku_device_info` | Queries device info over ECP (model, firmware, capabilities) |
 | `check_device_performance` | Pulls `chanperf` stats — includes the OS 15.2+ `<proc-stat>` raw Linux CPU/process field |
 | `capture_device_logs` | Captures BrightScript debug console output (telnet port 8085) |
@@ -255,7 +260,7 @@ You: Connect to my Roku at 192.168.1.42 and capture 30 seconds of logs
 ### Latest Platform Features
 
 | Roku OS | Feature Highlights |
-|---|---|
+| --- | --- |
 | **OS 16.0** (dev beta) | `roWebSocket` connections, Server-Sent Events (`AsyncGetSSEvents`/`roSSEvent`), SceneGraph `Effect` node (GPU rounded corners/borders/gradients), `FloatArrayFieldInterpolator`, `ChannelStore.GetRokuCustomerId`, relaxed conditional compilation, `roTextureRequest.SetDrawable()` |
 | **OS 15.2** | Low-memory threshold events (80/85/90/95% of app limit), Perfetto BrightScript heap graph, `chanperf` `<proc-stat>` raw Linux CPU stats, Debug Protocol virtual variables, AES-GCM in `roEVPCipher`, remote repeat delay/rate APIs |
 | **OS 15.0/15.1** | Data transfer & reference-handling APIs, `roArray.ifArraySizeInfo`, `GetUptimeMillisecondsAsLong`, HLS manifest seek mode, Perfetto app tracing |
@@ -289,7 +294,7 @@ You: Automode: Build a complete AVOD channel with grid navigation, deep linking,
 ## 🛠️ Full Tool Reference
 
 | Tool | Description |
-|---|---|
+| --- | --- |
 | `create_folders` | Create nested directory structures |
 | `create_files` | Generate files — including `manifest`, `.png`, `.txt` |
 | `edit_and_apply_multiple` | AI-powered multi-file refactoring |

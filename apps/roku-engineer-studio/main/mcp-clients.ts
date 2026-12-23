@@ -58,6 +58,26 @@ const VSCODE_FAMILY: ReadonlySet<McpClientId> = new Set([
  * be detected, updated, or removed across runs.
  */
 const MCP_SERVER_KEY = 'roku-engineer-studio';
+const ROKU_SDK_MCP_KEY = 'roku-sdk-tools';
+
+/**
+ * Detect whether Roku's official RSG 2.0 SDK MCP server (`rk mcp` / `roku-sdk-tools`)
+ * is configured alongside `roku-engineer-studio` in the same client config file.
+ * The two servers use distinct keys and coexist without collisions.
+ */
+export function detectRokuSdkToolsCoexistence(id: McpClientId): boolean {
+  try {
+    const configPath = getConfigPath(id);
+    if (!configPath || !fs.existsSync(configPath)) return false;
+    const raw = fs.readFileSync(configPath, 'utf8');
+    const cfg = JSON.parse(raw) as Record<string, unknown>;
+    const serverKey = VSCODE_FAMILY.has(id) ? 'servers' : 'mcpServers';
+    const servers = cfg[serverKey];
+    return Boolean(servers && typeof servers === 'object' && Object.prototype.hasOwnProperty.call(servers, ROKU_SDK_MCP_KEY));
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Resolve the bundled MCP server JS at runtime. We point client configs at

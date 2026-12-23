@@ -11,3 +11,4 @@ Roku Engineer Studio MCP — controls a real Roku device through the Roku Engine
 - Never embed `devPassword` in script JSON.
 - Prefer tools whose `annotations.readOnlyHint` is true; confirm with the user before any `destructiveHint` tool.
 - On `isError`, drive self-correction from `structuredContent` (`path`, `code`, `errors[]`).
+- **RSG 2.0 SDK coexistence:** For Roku RSG 2.0 TypeScript/TSX projects (Roku OS 16.0+, `roku-config.ts`), `roku-engineer-studio` coexists cleanly alongside Roku's `roku-sdk-tools` (`rk mcp`) server. Use `roku-sdk-tools` for `rk` build/deploy/stack-decode/Perfetto/DCL operations and `roku-engineer-studio` for Network Inspector MITM/mocking, Action Scripts, App Connector / RALE, BrightScript socket debugging, and multi-device Sideload Relay.

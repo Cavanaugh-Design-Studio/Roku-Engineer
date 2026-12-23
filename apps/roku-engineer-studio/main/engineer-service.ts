@@ -9,8 +9,9 @@ import { ENGINEER_CHANNEL } from '../shared/engineer';
 import type { Project, WorkspaceRequest } from '../shared/engineer';
 import { runEngine } from './engineer-runtime';
 import { runEngineerAgent } from './engineer-agent';
+import { getRkStatus, runRkCommand } from './rk-runner';
 
-type Preferences = { model?: string; python?: string; encryptedKey?: string; recentRoot?: string };
+type Preferences = { model?: string; python?: string; encryptedKey?: string; recentRoot?: string; trustedRkRoots?: string[] };
 type Session = { root?: string; revision: string; artifact?: string; running?: boolean; controller?: AbortController };
 
 export function registerEngineerWorkspace(): void {
@@ -118,7 +119,34 @@ export function registerEngineerWorkspace(): void {
             else if (request.action === 'apply') data = { ...await call(session, { action: 'apply', changes: request.changes }), revision: session.revision };
             else if (request.action === 'preview') data = await call(session, { action: 'preview', generator: request.generator });
             else if (request.action === 'validate') data = await call(session, { action: 'validate' });
-            else if (request.action === 'lint') data = await call(session, { action: 'lint', content: request.content });
+            else if (request.action === 'lint') data = await call(session, { action: 'lint', content: request.content, path: request.path });
+            else if (request.action === 'rk-status') {
+              const trusted = Boolean(preferences.trustedRkRoots?.includes(session.root));
+              data = await getRkStatus(session.root, trusted);
+            } else if (request.action === 'rk-trust') {
+              const roots = new Set(preferences.trustedRkRoots ?? []);
+              roots.add(session.root);
+              preferences.trustedRkRoots = [...roots].slice(-50);
+              save();
+              data = await getRkStatus(session.root, true);
+            } else if (request.action === 'rk-run') {
+              if (!request.rkCommand) throw new Error('Missing rk command.');
+              const needsTrust = request.rkCommand !== 'server-status';
+              if (needsTrust && !preferences.trustedRkRoots?.includes(session.root)) {
+                throw new Error('Trust this RSG 2.0 project before running local rk/pnpm tooling.');
+              }
+              session.controller = new AbortController();
+              try {
+                data = await runRkCommand({
+                  projectRoot: session.root,
+                  command: request.rkCommand,
+                  stackTrace: request.stackTrace,
+                  device: request.device,
+                  durationSec: request.durationSec,
+                  signal: session.controller.signal,
+                });
+              } finally { session.controller = undefined; }
+            }
             else if (request.action === 'package') { data = await call(session, { action: 'package' }); session.artifact = data.path; }
             else if (request.action === 'reveal') { shell.showItemInFolder(session.artifact || session.root); data = {}; }
             else if (request.action === 'export-report') {

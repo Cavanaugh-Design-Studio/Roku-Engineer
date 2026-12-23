@@ -11,12 +11,16 @@ prompt-toolkit>=3.0.43
 
 # Audio processing and speech recognition
 SpeechRecognition>=3.10.1
+PyAudio>=0.2.14
 pydub>=0.25.1
 websockets>=12.0
 
 # Image processing
 Pillow>=10.2.0
-audioop-lts>=0.2.2; python_version >= "3.13"
+
+# Python 3.13+ removed-stdlib compatibility (required by SpeechRecognition / pydub)
+audioop-lts>=0.2.1; python_version >= "3.13"
+standard-aifc>=3.13.0; python_version >= "3.13"
 
 # Database and storage
 SQLAlchemy>=2.0.25
@@ -34,7 +38,6 @@ xmltodict>=0.13.0
 # Optional audio backends for pydub
 # Uncomment if needed:
 # ffmpeg-python>=0.2.0
-# pyaudio>=0.2.13
 
 # Optional TTS integration
 # Uncomment if using text-to-speech:

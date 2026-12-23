@@ -20,13 +20,18 @@ const icons: Record<string, string> = {
 };
 const icon = (name: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] ?? icons.code}</svg>`;
 const generators = [
-  ['memory', '01', 'Memory monitoring', 'Handle low-memory events and keep your channel responsive.', 'Runtime'],
-  ['deeplink', '02', 'Deep link routing', 'Route launch arguments and runtime content requests.', 'Navigation'],
-  ['feed', '03', 'Content feeds', 'Load JSON content into a SceneGraph ContentNode tree.', 'Content'],
-  ['ads', '04', 'Advertising', 'Start an integration with the Roku Advertising Framework.', 'Monetization'],
-  ['payments', '05', 'Roku Pay', 'Scaffold catalog, entitlement, and purchase workflows.', 'Monetization'],
-  ['websocket', '06', 'WebSocket task', 'Generate a task for a compatible real-time backend.', 'Connectivity'],
-  ['sse', '07', 'Server-sent events', 'Scaffold a task for a compatible event stream.', 'Connectivity'],
+  ['memory', '01', 'Memory monitoring', 'Handle low-memory events and keep your channel responsive.', 'Runtime', 'BrightScript'],
+  ['deeplink', '02', 'Deep link routing', 'Route launch arguments and runtime content requests.', 'Navigation', 'BrightScript'],
+  ['feed', '03', 'Content feeds', 'Load JSON content into a SceneGraph ContentNode tree.', 'Content', 'BrightScript'],
+  ['ads', '04', 'Advertising', 'Start an integration with the Roku Advertising Framework.', 'Monetization', 'BrightScript'],
+  ['payments', '05', 'Roku Pay', 'Scaffold catalog, entitlement, and purchase workflows.', 'Monetization', 'BrightScript'],
+  ['websocket', '06', 'WebSocket task', 'Generate a task for a compatible real-time backend.', 'Connectivity', 'BrightScript'],
+  ['sse', '07', 'Server-sent events', 'Scaffold a task for a compatible event stream.', 'Connectivity', 'BrightScript'],
+  ['rsg2_anchor', '08', 'AnchorNode bridge', 'Typed TypeScript AnchorNode + XML interop host component.', 'Interop', 'RSG 2.0'],
+  ['rsg2_flexgrid', '09', 'FlexGrid 3.x shelf', 'Virtualized 2D catalog grid targeting 60 fps on Roku OS 16+.', 'UI Grid', 'RSG 2.0'],
+  ['rsg2_focus', '10', 'Focus & modal nav', 'FocusBoundary, FocusableGroup, KeyHandler, and ModalBoundary.', 'Navigation', 'RSG 2.0'],
+  ['rsg2_dcl', '11', 'DCL host setup', 'Dynamic Component Library host module registry & loader.', 'DCL', 'RSG 2.0'],
+  ['rsg2_test', '12', 'Testing Library suite', 'Off-device Jest test suite using @roku-sdk/testing-library.', 'Testing', 'RSG 2.0'],
 ];
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, className?: string): HTMLElementTagNameMap[K] {
@@ -44,7 +49,7 @@ function boot(): void {
       <nav aria-label="Workspace navigation">
         <button data-view="home">${icon('home')}<span>Overview</span></button>
         <button data-view="project">${icon('code')}<span>Project editor</span></button>
-        <button data-view="integrations">${icon('spark')}<span>Integrations</span><small>7</small></button>
+        <button data-view="integrations">${icon('spark')}<span>Integrations</span><small>12</small></button>
         <button data-view="readiness">${icon('shield')}<span>Readiness</span></button>
       </nav>
       <div class="ew-nav-label ew-lab-label">DEVELOP &amp; TEST</div>
@@ -179,7 +184,8 @@ function boot(): void {
         button.classList.toggle('selected', file.path === openFile?.path);
         button.title = file.path;
         const ext = file.path.split('.').pop();
-        button.append(element('span', ext === 'brs' || ext === 'bs' ? 'B' : ext === 'xml' ? '<>' : '·', 'ew-file-kind'), element('span', file.path));
+        const badge = ext === 'brs' || ext === 'bs' ? 'B' : ext === 'xml' ? '<>' : ext === 'tsx' ? 'TX' : ext === 'ts' ? 'TS' : ext === 'yaml' || ext === 'yml' ? 'Y' : '·';
+        button.append(element('span', badge, 'ew-file-kind'), element('span', file.path));
         tree.append(button);
       }
       if (!files.length) tree.append(element('p', 'No matching files.', 'ew-muted'));
@@ -199,17 +205,21 @@ function boot(): void {
     };
   }
   function renderIntegrations(): void {
-    content.innerHTML = `<div class="ew-view-heading"><div><p class="ew-eyebrow">LESS BOILERPLATE. MORE CHANNEL.</p><h1>Plug into the platform.</h1><p>Purpose-built scaffolds from the Roku Engineer engine.<br>Preview every file before applying changes to your project.</p></div><span class="ew-chip">7 INTEGRATIONS</span></div><div class="ew-integrations" id="ewIntegrations"></div><div class="ew-disclosure">Generated code is a starting point. Check API support on your target firmware, configure your backend, and validate on a real device.</div>`;
-    for (const [id, number, title, description, category] of generators) {
+    content.innerHTML = `<div class="ew-view-heading"><div><p class="ew-eyebrow">LESS BOILERPLATE. MORE CHANNEL.</p><h1>Plug into the platform.</h1><p>Purpose-built scaffolds for BrightScript and RSG 2.0 SDK.<br>Preview every file before applying changes to your project.</p></div><span class="ew-chip">12 INTEGRATIONS</span></div><div class="ew-integrations" id="ewIntegrations"></div><div class="ew-disclosure">Generated code is a starting point. Check API support on your target firmware, configure your backend, and validate on a real device. RSG 2.0 integrations require Roku OS 16.0+.</div>`;
+    for (const [id, number, title, description, category, scope] of generators) {
       const card = element('article', undefined, 'ew-integration');
-      const top = element('div', undefined, 'ew-integration-top'); top.append(element('span', number), element('span', category, 'ew-chip'));
+      const top = element('div', undefined, 'ew-integration-top'); top.append(element('span', number), element('span', `${scope} · ${category}`, 'ew-chip'));
       const button = element('button', 'Preview integration →', 'ew-button'); button.dataset.generator = id;
       card.append(top, element('h2', title), element('p', description), button); content.querySelector('#ewIntegrations')!.append(card);
     }
   }
   function renderReadiness(): void {
     if (!project) { emptyProject(); return; }
-    content.innerHTML = `<div class="ew-view-heading"><div><p class="ew-eyebrow">BUILD WITH EVIDENCE</p><h1>Channel readiness.</h1><p>Find local issues, review the evidence, and package your channel.</p></div><button class="ew-button ew-primary" data-action="validate">${icon('shield')}Run project checks</button></div><div class="ew-readiness-grid"><article><span class="ew-eyebrow">01 / LOCAL CHECKS</span><h2 id="ewReportStatus">Not checked yet</h2><p>Structure, manifest, SceneGraph, accessibility hints, and certification heuristics.</p><span id="ewReportTime" class="ew-muted">Run checks to see this project's report.</span></article><article><span class="ew-eyebrow">02 / DEVICE VALIDATION</span><h2>Bring your own device.</h2><p>Use the lab for debugging, performance inspection, traffic capture, and action scripts.</p><button class="ew-button" data-action="lab">Open device lab ${icon('arrow')}</button></article><article><span class="ew-eyebrow">03 / BUILD ARTIFACT</span><h2>Package your channel.</h2><p>Create a ZIP with manifest and assets. Secrets, development caches, and symlinks are excluded.</p><button class="ew-button" data-action="package">Build channel ZIP ${icon('arrow')}</button></article></div><section class="ew-report-section"><div class="ew-section-heading"><h2>Validation report</h2><button data-action="export-report">Export report ${icon('arrow')}</button></div><pre id="ewReport"></pre></section><div id="ewPackageResult"></div><div class="ew-disclosure">Local checks are heuristic. They do not certify your channel. Use File → Static Channel Analysis for Roku's official tooling and test on representative devices before submitting.</div>`;
+    const isRsg2 = project.kind && project.kind !== 'brightscript';
+    const rsg2Bar = isRsg2
+      ? `<div class="ew-rsg2-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button class="ew-button ew-small" data-action="rk-trust">Trust project for rk/pnpm</button><button class="ew-button ew-small" data-action="rk-install">pnpm install</button><button class="ew-button ew-small" data-action="rk-gen-types">rk gen-types</button><button class="ew-button ew-small" data-action="rk-typecheck">Typecheck</button><button class="ew-button ew-small ew-primary" data-action="rk-build">rk build</button></div>`
+      : '';
+    content.innerHTML = `<div class="ew-view-heading"><div><p class="ew-eyebrow">BUILD WITH EVIDENCE · ${isRsg2 ? project.kind.toUpperCase() : 'BRIGHTSCRIPT'}</p><h1>Channel readiness.</h1><p>Find local issues, review the evidence, and package your channel.</p></div><button class="ew-button ew-primary" data-action="validate">${icon('shield')}Run project checks</button></div>${rsg2Bar}<div class="ew-readiness-grid"><article><span class="ew-eyebrow">01 / LOCAL CHECKS</span><h2 id="ewReportStatus">Not checked yet</h2><p>Structure, manifest, SceneGraph/TSX rules, accessibility hints, and certification heuristics.</p><span id="ewReportTime" class="ew-muted">Run checks to see this project's report.</span></article><article><span class="ew-eyebrow">02 / DEVICE VALIDATION</span><h2>Bring your own device.</h2><p>Use the lab for debugging, performance inspection, traffic capture, and action scripts.</p><button class="ew-button" data-action="lab">Open device lab ${icon('arrow')}</button></article><article><span class="ew-eyebrow">03 / BUILD ARTIFACT</span><h2>Package your channel.</h2><p>${isRsg2 ? 'Compile with rk build first, then package artifacts cleanly.' : 'Create a ZIP with manifest and assets. Secrets, development caches, and symlinks are excluded.'}</p><button class="ew-button" data-action="package">Build channel ZIP ${icon('arrow')}</button></article></div><section class="ew-report-section"><div class="ew-section-heading"><h2>Validation report</h2><button data-action="export-report">Export report ${icon('arrow')}</button></div><pre id="ewReport"></pre></section><div id="ewPackageResult"></div><div class="ew-disclosure">Local checks are heuristic. They do not certify your channel. Use File → Static Channel Analysis for Roku's official tooling and test on representative devices before submitting.</div>`;
     if (report) { content.querySelector('#ewReportStatus')!.textContent = report.status === 'passed' ? 'Local checks passed' : report.status === 'warnings' ? 'Review warnings' : 'Issues to resolve'; content.querySelector('#ewReportStatus')!.className = `ew-report-${report.status}`; content.querySelector('#ewReportTime')!.textContent = report.at; }
     content.querySelector('#ewReport')!.textContent = report?.report ?? 'No report yet. Run project checks to start.';
     if (lastPackage) {
@@ -252,7 +262,7 @@ function boot(): void {
   function createDialog(): void {
     modal('A new channel starts here.', 'Choose a template and a channel name. You’ll pick the parent folder next.');
     const form = element('form', undefined, 'ew-create-form');
-    form.innerHTML = '<label for="ewChannelName">Channel name</label><input id="ewChannelName" name="channelName" required maxlength="64" pattern="[A-Za-z0-9][A-Za-z0-9 _-]{0,63}" placeholder="e.g. My Streaming Channel" autofocus><label for="ewTemplate">Starting template</label><select id="ewTemplate"><option value="basic">SceneGraph · clean starting point</option><option value="grid">Content grid · RowList browsing</option><option value="sgdex">SGDEX · requires official SGDEX components</option></select><p>Includes a manifest, launch loop, memory monitoring, deep link routing, and starter artwork. Configure and test before publishing.</p><div class="ew-dialog-actions"><button type="button" class="ew-button" id="ewCreateCancel">Cancel</button><button type="submit" class="ew-button ew-primary">Choose folder &amp; create →</button></div>';
+    form.innerHTML = '<label for="ewChannelName">Channel name</label><input id="ewChannelName" name="channelName" required maxlength="64" pattern="[A-Za-z0-9][A-Za-z0-9 _-]{0,63}" placeholder="e.g. My Streaming Channel" autofocus><label for="ewTemplate">Starting template</label><select id="ewTemplate"><option value="basic">SceneGraph · clean starting point</option><option value="grid">Content grid · RowList browsing</option><option value="sgdex">SGDEX · requires official SGDEX components</option><option value="rsg2">RSG 2.0 TypeScript · SolidJS + AnchorNode (OS 16+ beta)</option><option value="rsg2-hybrid">RSG 2.0 Hybrid · BrightScript + TypeScript AnchorNode</option></select><p>BrightScript starters include manifest, memory monitoring, and deep links. RSG 2.0 starters include roku-config.ts, pnpm-workspace.yaml, tsconfig.json, TSX AnchorNode, and Jest tests.</p><div class="ew-dialog-actions"><button type="button" class="ew-button" id="ewCreateCancel">Cancel</button><button type="submit" class="ew-button ew-primary">Choose folder &amp; create →</button></div>';
     form.querySelector<HTMLButtonElement>('#ewCreateCancel')!.onclick = () => dialog.close();
     form.onsubmit = event => {
       event.preventDefault();
@@ -348,7 +358,12 @@ function boot(): void {
     create: async () => { if (await canLeave()) createDialog(); },
     refresh: async () => { if (project && await canLeave()) await work('Refreshing project…', async () => { project = await request({ action: 'project' }); openFile = null; draft = ''; render(); }); },
     save: async () => { if (!openFile) return; await work('Saving file…', async () => { const result = await request({ action: 'apply', changes: [{ path: openFile!.path, beforeSha256: openFile!.sha256, content: draft }] }); project = { ...result.project, revision: project!.revision }; openFile = await request({ action: 'read', path: openFile!.path }); draft = openFile!.content; report = null; render(); notify('Saved. Previous version backed up.'); }); },
-    lint: async () => { if (!openFile) return; await work('Checking file…', async () => { const result = await request({ action: 'lint', content: draft }); const lint = content.querySelector<HTMLElement>('#ewLint'); if (lint) { lint.textContent = result.report; lint.hidden = false; } }); },
+    lint: async () => { if (!openFile) return; await work('Checking file…', async () => { const result = await request({ action: 'lint', content: draft, path: openFile!.path }); const lint = content.querySelector<HTMLElement>('#ewLint'); if (lint) { lint.textContent = result.report; lint.hidden = false; } }); },
+    'rk-trust': async () => { await work('Trusting project for local rk/pnpm…', async () => { await request({ action: 'rk-trust' }); notify('Project trusted for allowlisted rk/pnpm actions.'); }); },
+    'rk-install': async () => { await work('Running pnpm install…', async () => { const res = await request<{ exitCode: number; stdout: string; stderr: string }>({ action: 'rk-run', rkCommand: 'install' }); report = { status: res.exitCode === 0 ? 'passed' : 'failed', report: `${res.stdout}\n${res.stderr}`.trim() || 'Completed.', scope: 'pnpm install', at: new Date().toLocaleString() }; renderReadiness(); }); },
+    'rk-gen-types': async () => { await work('Running rk gen-types…', async () => { const res = await request<{ exitCode: number; stdout: string; stderr: string }>({ action: 'rk-run', rkCommand: 'gen-types' }); report = { status: res.exitCode === 0 ? 'passed' : 'failed', report: `${res.stdout}\n${res.stderr}`.trim() || 'Completed.', scope: 'rk gen-types', at: new Date().toLocaleString() }; renderReadiness(); }); },
+    'rk-typecheck': async () => { await work('Running TypeScript typecheck…', async () => { const res = await request<{ exitCode: number; stdout: string; stderr: string }>({ action: 'rk-run', rkCommand: 'typecheck' }); report = { status: res.exitCode === 0 ? 'passed' : 'failed', report: `${res.stdout}\n${res.stderr}`.trim() || 'No type errors.', scope: 'tsc --noEmit', at: new Date().toLocaleString() }; renderReadiness(); }); },
+    'rk-build': async () => { await work('Running rk build…', async () => { const res = await request<{ exitCode: number; stdout: string; stderr: string }>({ action: 'rk-run', rkCommand: 'build' }); report = { status: res.exitCode === 0 ? 'passed' : 'failed', report: `${res.stdout}\n${res.stderr}`.trim() || 'Build complete.', scope: 'rk build', at: new Date().toLocaleString() }; renderReadiness(); }); },
     validate: async () => { await work('Running local project checks…', async () => { report = { ...await request<{ report: string; status: string; scope: string }>({ action: 'validate' }), at: new Date().toLocaleString() }; renderReadiness(); }); },
     package: async () => { if (dirty()) { notify('Save your editor changes before building a ZIP.'); return; } await work('Building channel package…', async () => { lastPackage = await request({ action: 'package' }); renderReadiness(); notify('Channel ZIP created.'); }); },
     reveal: async () => { await work('Opening folder…', () => request({ action: 'reveal' })); },

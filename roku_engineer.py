@@ -14,6 +14,7 @@ import logging
 import shutil
 import subprocess
 import zipfile
+from pathlib import Path
 from typing import List, Tuple, Optional, Dict, Any, AsyncIterable
 
 from dotenv import load_dotenv
@@ -1748,7 +1749,7 @@ def save_chat():
     filename = f"Chat_{now.strftime('%H%M')}.md"
 
     # Format conversation history
-    formatted_chat = "# Claude Sonnet 4 Engineer Chat Log\n\n"
+    formatted_chat = "# Claude Opus/Sonnet 5 Engineer Chat Log\n\n"
     for message in conversation_history:
         if message["role"] == "user":
             formatted_chat += f"## User\n\n{message['content']}\n\n"
@@ -2692,6 +2693,153 @@ async def check_accessibility_compliance(component_path: str) -> list:
     return issues
 
 
+def detect_rsg2_project(project_dir: str) -> str:
+    """Return 'rsg2', 'rsg2-hybrid', or 'brightscript' for a project root."""
+    root = Path(project_dir)
+    pkg_json_path = root / "package.json"
+    has_sdk_pkg = False
+    if pkg_json_path.is_file():
+        try:
+            pkg = json.loads(pkg_json_path.read_text(encoding="utf-8-sig"))
+            deps = {}
+            for section in ("dependencies", "devDependencies", "peerDependencies"):
+                if isinstance(pkg.get(section), dict):
+                    deps.update(pkg[section])
+            has_sdk_pkg = any(name.startswith("@roku-sdk/") for name in deps)
+        except Exception:
+            pass
+
+    config_path = None
+    for candidate in ("roku-config.ts", "roku-config.mjs", "roku-config.js", "roku-config.cjs"):
+        if (root / candidate).is_file():
+            config_path = root / candidate
+            break
+
+    is_brs_only = False
+    if config_path is not None:
+        try:
+            cfg_text = config_path.read_text(encoding="utf-8-sig")
+            if re.search(r"\bbrsOnly\s*:\s*true\b", cfg_text):
+                is_brs_only = True
+        except Exception:
+            pass
+
+    if is_brs_only or (config_path is None and not has_sdk_pkg):
+        return "brightscript"
+
+    # Check for hybrid markers: BrightScript XML components alongside TS/TSX
+    has_custom_xml = False
+    for xml_dir in (root / "components", root / "pkg" / "components"):
+        if xml_dir.is_dir():
+            if any(xml_dir.rglob("*.xml")):
+                has_custom_xml = True
+                break
+    return "rsg2-hybrid" if has_custom_xml else "rsg2"
+
+
+def lint_rsg_typescript(code: str, file_path: str = "") -> str:
+    """Static heuristic checks for RSG 2.0 SDK TypeScript, TSX, and config files."""
+    errors = []
+    warnings = []
+    info = []
+    norm_path = file_path.replace("\\", "/").lower()
+    basename = os.path.basename(norm_path)
+
+    # 1. Prohibited in-app ECP calls
+    if ":8060/" in code or "/query/keypress" in code:
+        errors.append(
+            "In-app ECP commands are prohibited — Static Analysis blocks apps that issue ECP commands from channel code."
+        )
+
+    # 2. Must import reactive primitives from @roku-sdk/solid, never solid-js
+    if re.search(r"""from\s+["']solid-js(?:/[^"']*)?["']""", code):
+        errors.append(
+            "Import SolidJS primitives from '@roku-sdk/solid' instead of 'solid-js' so the app shares one RSG reactive runtime."
+        )
+
+    # 3. tsconfig.json specific rules
+    if basename == "tsconfig.json":
+        try:
+            stripped = re.sub(r"//.*", "", code)
+            data = json.loads(stripped)
+            compiler_opts = data.get("compilerOptions", {})
+            types_list = compiler_opts.get("types")
+            if isinstance(types_list, list):
+                if "node" in types_list:
+                    errors.append(
+                        "Do not include 'node' in compilerOptions.types — it shadows Roku device globals (fetch, URL, timers)."
+                    )
+                if "@roku-sdk/interfaces/global" not in types_list:
+                    warnings.append(
+                        "Custom compilerOptions.types replaces SDK defaults; include '@roku-sdk/interfaces/global' for Roku device globals."
+                    )
+            jsx_src = compiler_opts.get("jsxImportSource")
+            if jsx_src and jsx_src != "@roku-sdk/solid":
+                warnings.append(
+                    f"compilerOptions.jsxImportSource is '{jsx_src}'; expected '@roku-sdk/solid'."
+                )
+        except Exception:
+            warnings.append("Could not strictly parse tsconfig.json (check for trailing commas or comments).")
+
+    # 4. roku-config.* logger pitfall
+    if basename.startswith("roku-config."):
+        if re.search(r"buildVariables\s*:\s*\{[^}]*\b(__BASE_LOG_LEVEL__|__CURRENT_LOG_LEVEL__)\b", code, re.DOTALL):
+            warnings.append(
+                "Do not set __BASE_LOG_LEVEL__ or __CURRENT_LOG_LEVEL__ inside app.buildVariables — rk build overwrites them. Use app.logger.baseLogLevel instead."
+            )
+
+    # 5. package.json FlexGrid peer deps check
+    if basename == "package.json":
+        try:
+            pkg = json.loads(code)
+            deps = {}
+            for section in ("dependencies", "devDependencies"):
+                if isinstance(pkg.get(section), dict):
+                    deps.update(pkg[section])
+            if "@roku-sdk/flex-grid" in deps:
+                required_peers = [
+                    "@roku-sdk/common",
+                    "@roku-sdk/components",
+                    "@roku-sdk/interfaces",
+                    "@roku-sdk/navigation",
+                    "@roku-sdk/runtime",
+                    "@roku-sdk/solid",
+                ]
+                missing = [p for p in required_peers if p not in deps]
+                if missing:
+                    errors.append(
+                        "Missing required @roku-sdk/flex-grid peer dependencies: " + ", ".join(missing)
+                    )
+        except Exception as e:
+            errors.append(f"Invalid package.json JSON: {e}")
+
+    # 6. SolidJS / RSG 2.0 runtime pitfalls
+    if norm_path.endswith((".tsx", ".ts")):
+        if re.search(r"<Show\b[^>]*>", code) and "createMemo(" in code:
+            info.append(
+                "Verify createMemo JSX isn't cached across <Show> mount/unmount cycles if targeting RSG runtime <=15.2 (safe on runtime 15.3+)."
+            )
+        if re.search(r"\b(break|continue)\s+[A-Za-z_]\w*\s*;", code):
+            warnings.append(
+                "Labeled break/continue inside loops can bypass RSG 2.0 loop-closure transforms; extract callback creation to a helper function."
+            )
+        if "createLibrary(" in code and "@roku-sdk/rsg-ts/module-registry" not in code and basename == "index.ts":
+            warnings.append(
+                "Host apps loading a TypeScript DCL must import '@roku-sdk/rsg-ts/module-registry' in src/index.ts."
+            )
+
+    parts = []
+    if errors:
+        parts.append("Errors:\n" + "\n".join(f"  - {e}" for e in errors))
+    if warnings:
+        parts.append("Warnings:\n" + "\n".join(f"  - {w}" for w in warnings))
+    if info:
+        parts.append("Info:\n" + "\n".join(f"  - {i}" for i in info))
+    if not parts:
+        return "RSG 2.0 TypeScript lint passed. No issues found."
+    return "RSG 2.0 TypeScript lint found issues:\n" + "\n".join(parts)
+
+
 async def validate_roku_project(
     project_dir: str, check_certification: bool = True
 ) -> str:
@@ -2701,6 +2849,100 @@ async def validate_roku_project(
     # Check if the project directory exists
     if not os.path.exists(project_dir):
         return "Error: Project directory does not exist."
+
+    project_kind = detect_rsg2_project(project_dir)
+    if project_kind in ("rsg2", "rsg2-hybrid"):
+        root = Path(project_dir)
+        has_config = any((root / c).is_file() for c in ("roku-config.ts", "roku-config.mjs", "roku-config.js", "roku-config.cjs"))
+        if not has_config:
+            issues.append("Missing roku-config.ts (or .mjs/.js/.cjs) at project root.")
+        if not (root / "package.json").is_file():
+            issues.append("Missing package.json.")
+        if not (root / "src").is_dir():
+            issues.append("Missing src/ directory for RSG 2.0 TypeScript source files.")
+        if not (root / "tsconfig.json").is_file():
+            warnings.append("Missing tsconfig.json (recommended: extend @roku-sdk/rsg-ts/tsconfig.json).")
+        if not (root / "pnpm-workspace.yaml").is_file():
+            warnings.append("Missing pnpm-workspace.yaml (required by pnpm 11 for @roku-sdk/tooling allowBuilds).")
+        else:
+            ws_text = (root / "pnpm-workspace.yaml").read_text(encoding="utf-8", errors="replace")
+            if "@roku-sdk/tooling" not in ws_text:
+                warnings.append("pnpm-workspace.yaml should configure allowBuilds with \"@roku-sdk/tooling\": true.")
+        gitignore_path = root / ".gitignore"
+        if gitignore_path.is_file():
+            gi = gitignore_path.read_text(encoding="utf-8", errors="replace")
+            for ignored in (".roku", "node_modules", "dist"):
+                if ignored not in gi:
+                    warnings.append(f".gitignore should exclude '{ignored}/' to avoid committing local state or build artifacts.")
+        else:
+            warnings.append("Missing .gitignore (exclude .roku/, node_modules/, dist/, dist-dev/, and *.xml.d.ts).")
+
+        uses_ts_dcl = False
+        has_module_registry = False
+        memory_monitor_integrated = False
+        for current_root, dirs, files in os.walk(project_dir):
+            dirs[:] = [d for d in dirs if d not in {".git", ".roku", ".engineer", "node_modules", "dist", "dist-dev", "coverage", "__pycache__"}]
+            for fname in files:
+                fpath = os.path.join(current_root, fname)
+                rel = os.path.relpath(fpath, project_dir).replace("\\", "/")
+                if fname.endswith((".ts", ".tsx")) or fname in {"package.json", "tsconfig.json"} or fname.startswith("roku-config."):
+                    try:
+                        text = Path(fpath).read_text(encoding="utf-8-sig")
+                    except (OSError, UnicodeDecodeError):
+                        continue
+                    if "createLibrary(" in text or "tsDCL" in text:
+                        uses_ts_dcl = True
+                    if "@roku-sdk/rsg-ts/module-registry" in text:
+                        has_module_registry = True
+                    lint_res = lint_rsg_typescript(text, rel)
+                    if re.search(r"^Errors:", lint_res, re.MULTILINE):
+                        issues.append(f"{rel}: {lint_res}")
+                    elif "Warnings:" in lint_res:
+                        warnings.append(f"{rel}: {lint_res}")
+                elif fname.endswith((".brs", ".bs")):
+                    try:
+                        text = Path(fpath).read_text(encoding="utf-8-sig")
+                    except (OSError, UnicodeDecodeError):
+                        continue
+                    low = text.lower()
+                    if "roappmemorymonitor" in low or "enablememorywarningevent" in low:
+                        memory_monitor_integrated = True
+                    if ":8060/" in low or "/query/keypress" in low:
+                        issues.append(
+                            f"{rel}: In-app ECP commands are prohibited - Static Analysis blocks apps that issue ECP commands from channel code."
+                        )
+                elif fname.endswith(".xml"):
+                    val = await validate_scenegraph_component(fpath)
+                    if "failed" in val.lower() or "invalid" in val.lower():
+                        issues.append(f"{rel}: {val}")
+                    elif "warnings" in val.lower():
+                        warnings.append(f"{rel}: {val}")
+
+        if uses_ts_dcl and not has_module_registry:
+            issues.append(
+                "TypeScript DCL loader detected without '@roku-sdk/rsg-ts/module-registry' import in src/index.ts."
+            )
+        if check_certification and not memory_monitor_integrated:
+            warnings.append(
+                "Certification reminder: no roAppMemoryMonitor integration detected in BrightScript entry files (pkg/source/Main.brs)."
+            )
+        warnings.append(
+            "Beta notice: RSG 2.0 SDK requires Roku OS 16.0+. Streaming Store publishing requires Roku beta approval (sideload-only during beta)."
+        )
+
+        if issues:
+            response = f"RSG 2.0 ({project_kind}) project validation failed:\n" + "\n".join(
+                f"  - {issue}" for issue in issues
+            )
+            if warnings:
+                response += "\nWarnings:\n" + "\n".join(f"  - {w}" for w in warnings)
+            return response
+        if warnings:
+            return (
+                f"RSG 2.0 ({project_kind}) project validation passed with warnings:\n"
+                + "\n".join(f"  - {w}" for w in warnings)
+            )
+        return f"RSG 2.0 ({project_kind}) project validation passed."
 
     # Check for required files
     required_files = ["manifest", "source", "components"]
@@ -5636,8 +5878,12 @@ async def create_roku_project(
     project_name: str, output_dir: str, project_type: str = "basic"
 ) -> Tuple[bool, str]:
     """Create a new Roku project with a modern, certification-ready structure
-    including the mandatory roAppMemoryMonitor integration."""
+    including the mandatory roAppMemoryMonitor integration. Supports classic
+    BrightScript ('basic', 'grid', 'sgdex') and RSG 2.0 SDK ('rsg2', 'rsg2-hybrid')."""
     try:
+        if project_type in ("rsg2", "rsg2-hybrid"):
+            return await _create_rsg2_project(project_name, output_dir, hybrid=(project_type == "rsg2-hybrid"))
+
         project_dir = os.path.join(output_dir, project_name)
 
         # Create project structure
@@ -5875,6 +6121,446 @@ async def validate_roku_component(component_path: str) -> str:
         return f"Invalid XML in {component_path}: {str(e)}"
     except Exception as e:
         return f"Error validating component: {str(e)}"
+
+
+async def _create_rsg2_project(
+    project_name: str, output_dir: str, hybrid: bool = False
+) -> Tuple[bool, str]:
+    """Scaffold an RSG 2.0 SDK (TypeScript/TSX + SolidJS + AnchorNode) project."""
+    project_dir = os.path.join(output_dir, project_name)
+    slug = re.sub(r"[^a-z0-9-]+", "-", project_name.lower()).strip("-") or "roku-app"
+    component_name = re.sub(r"[^A-Za-z0-9]+", "", project_name.title()) or "AppRoot"
+
+    dirs = [
+        "src/components",
+        "src/compiled-components",
+        "pkg/source",
+        "pkg/images",
+    ]
+    if hybrid:
+        dirs.extend(["pkg/components", "components"])
+    for rel_dir in dirs:
+        os.makedirs(os.path.join(project_dir, rel_dir), exist_ok=True)
+
+    pkg_json = {
+        "name": slug,
+        "version": "1.0.0",
+        "private": True,
+        "type": "module",
+        "scripts": {
+            "build": "rk build",
+            "dev": "rk dev",
+            "gen-types": "rk gen-types",
+            "type-check": "tsc --noEmit",
+            "test": "jest",
+        },
+        "dependencies": {
+            "@roku-sdk/rsg-ts": "latest",
+            "@roku-sdk/components": "latest",
+            "@roku-sdk/solid": "latest",
+            "@roku-sdk/tooling": "latest",
+            "@roku-sdk/testing-library": "latest",
+        },
+        "engines": {"node": ">=24.0.0"},
+    }
+    await _create_file_with_header(
+        os.path.join(project_dir, "package.json"),
+        json.dumps(pkg_json, indent=2) + "\n",
+    )
+
+    pnpm_workspace = """allowBuilds:
+  "@roku-sdk/tooling": true
+  "@parcel/watcher": false
+  esbuild: false
+  unrs-resolver: false
+"""
+    await _create_file_with_header(
+        os.path.join(project_dir, "pnpm-workspace.yaml"), pnpm_workspace
+    )
+
+    tsconfig = {
+        "extends": "@roku-sdk/rsg-ts/tsconfig.json",
+        "compilerOptions": {
+            "jsx": "preserve",
+            "jsxImportSource": "@roku-sdk/solid",
+        },
+        "include": ["src/**/*", "roku-config.ts"],
+    }
+    await _create_file_with_header(
+        os.path.join(project_dir, "tsconfig.json"),
+        json.dumps(tsconfig, indent=2) + "\n",
+    )
+
+    roku_config = f"""import type {{ RokuConfig }} from "@roku-sdk/rsg-ts/roku-config";
+
+const config: RokuConfig = {{
+  app: {{
+    entryPoint: "src/index.ts",
+    logger: {{
+      baseLogLevel: "INFO",
+    }},
+  }},
+  manifest: {{
+    title: "{project_name}",
+    major_version: 1,
+    minor_version: 0,
+    build_version: 1,
+    ui_resolutions: "hd,fhd",
+    mm_icon_focus_hd: "pkg:/images/icon_focus_hd.png",
+    mm_icon_focus_sd: "pkg:/images/icon_focus_sd.png",
+    splash_screen_hd: "pkg:/images/splash_hd.jpg",
+    splash_screen_sd: "pkg:/images/splash_sd.jpg",
+    supports_input_launch: 1,
+  }},
+}};
+
+export default config;
+"""
+    await _create_file_with_header(
+        os.path.join(project_dir, "roku-config.ts"), roku_config
+    )
+
+    await _create_file_with_header(
+        os.path.join(project_dir, ".gitignore"),
+        ".roku/\n.engineer/\nnode_modules/\ndist/\ndist-dev/\ncoverage/\n*.xml.d.ts\n",
+    )
+
+    await _create_file_with_header(
+        os.path.join(project_dir, "src", "index.ts"),
+        f"""import {{ registerAnchorNode }} from "@roku-sdk/rsg-ts";
+import {{ {component_name} }} from "./components/{slug}";
+
+registerAnchorNode("{component_name}", {component_name});
+""",
+    )
+
+    await _create_file_with_header(
+        os.path.join(project_dir, "src", "components", f"{slug}.tsx"),
+        f"""import {{ createSignal }} from "@roku-sdk/solid";
+
+export interface {component_name}Props {{
+  title?: string;
+}}
+
+export function {component_name}(props: {component_name}Props) {{
+  const [status] = createSignal("Ready on Roku OS 16.0+");
+
+  return (
+    <group>
+      <rectangle width={{1920}} height={{1080}} color="0x0E1117FF" />
+      <label
+        text={{props.title ?? "{project_name}"}}
+        translation={{[96, 84]}}
+        width={{1728}}
+        height={{72}}
+      />
+      <label
+        text={{status()}}
+        translation={{[96, 168]}}
+        width={{1728}}
+        height={{48}}
+      />
+    </group>
+  );
+}}
+""",
+    )
+
+    await _create_file_with_header(
+        os.path.join(project_dir, "src", "components", f"{slug}.test.tsx"),
+        f"""import {{ describe, expect, test }} from "@jest/globals";
+import {{ render }} from "@roku-sdk/testing-library";
+import {{ {component_name} }} from "./{slug}";
+
+describe("{component_name}", () => {{
+  test("renders starter title", async () => {{
+    const {{ getByTag }} = await render(() => <{component_name} title="{project_name}" />);
+    const label = getByTag("label");
+    expect(label).toBeDefined();
+  }});
+}});
+""",
+    )
+
+    await _create_file_with_header(
+        os.path.join(project_dir, "src", "compiled-components", "BaseAppScene.xml"),
+        f"""<?xml version="1.0" encoding="utf-8"?>
+<component name="BaseAppScene" extends="Scene">
+  <script type="text/brightscript" uri="BaseAppScene.brs" />
+  <children>
+    <{component_name} id="appRoot" />
+  </children>
+</component>
+""",
+    )
+
+    await _create_file_with_header(
+        os.path.join(project_dir, "src", "compiled-components", "BaseAppScene.brs"),
+        """sub init()
+    m.appRoot = m.top.findNode("appRoot")
+    if m.appRoot <> invalid
+        m.appRoot.setFocus(true)
+    end if
+end sub
+""",
+    )
+
+    if hybrid:
+        await _create_file_with_header(
+            os.path.join(project_dir, "pkg", "components", "LegacyBanner.xml"),
+            """<?xml version="1.0" encoding="utf-8"?>
+<component name="LegacyBanner" extends="Group">
+  <interface>
+    <field id="heading" type="string" value="BrightScript Banner" />
+  </interface>
+  <script type="text/brightscript" uri="LegacyBanner.brs" />
+  <children>
+    <Label id="headingLabel" text="BrightScript Banner" translation="[96, 940]" width="1200" height="50" />
+  </children>
+</component>
+""",
+        )
+        await _create_file_with_header(
+            os.path.join(project_dir, "pkg", "components", "LegacyBanner.brs"),
+            """sub init()
+    m.label = m.top.findNode("headingLabel")
+    m.top.observeField("heading", "onHeadingChanged")
+end sub
+
+sub onHeadingChanged()
+    if m.label <> invalid
+        m.label.text = m.top.heading
+    end if
+end sub
+""",
+        )
+
+    await _create_file_with_header(
+        os.path.join(project_dir, "pkg", "source", "Main.brs"),
+        """sub Main(args as Dynamic)
+    screen = CreateObject("roSGScreen")
+    port = CreateObject("roMessagePort")
+    screen.setMessagePort(port)
+
+    memMonitor = CreateObject("roAppMemoryMonitor")
+    if memMonitor <> invalid
+        memMonitor.SetMessagePort(port)
+        memMonitor.EnableMemoryWarningEvent(true)
+    end if
+
+    scene = screen.CreateScene("BaseAppScene")
+    screen.show()
+
+    while true
+        msg = wait(0, port)
+        msgType = type(msg)
+        if msgType = "roSGScreenEvent" and msg.isScreenClosed()
+            exit while
+        else if msgType = "roAppMemoryNotificationEvent"
+            print "Memory warning: "; msg.GetInfo()
+        end if
+    end while
+end sub
+""",
+    )
+
+    mode_label = "RSG 2.0 Hybrid" if hybrid else "RSG 2.0 TypeScript"
+    return True, f"Created {mode_label} project '{project_name}' at {project_dir}. Run pnpm install and rk dev to deploy to a Roku OS 16.0+ device."
+
+
+async def generate_rsg2_anchor_component(project_dir: str) -> Tuple[bool, str]:
+    """Generate a typed RSG 2.0 AnchorNode + SceneGraph XML interop component."""
+    root = Path(project_dir)
+    await _create_file_with_header(
+        str(root / "src" / "components" / "BridgeAnchor.tsx"),
+        """import { createSignal } from "@roku-sdk/solid";
+
+export interface BridgeAnchorProps {
+  command?: string;
+  onEvent?: (payload: string) => void;
+}
+
+/**
+ * TypeScript AnchorNode bridging BrightScript/XML and SolidJS.
+ * Keep payloads small and treat the BRS<->TS seam as asynchronous.
+ */
+export function BridgeAnchor(props: BridgeAnchorProps) {
+  const [lastCommand] = createSignal(props.command ?? "idle");
+
+  return (
+    <group>
+      <label text={`Anchor status: ${lastCommand()}`} translation={[80, 80]} width={1200} height={48} />
+    </group>
+  );
+}
+""",
+    )
+    await _create_file_with_header(
+        str(root / "src" / "compiled-components" / "BridgeAnchorHost.xml"),
+        """<?xml version="1.0" encoding="utf-8"?>
+<component name="BridgeAnchorHost" extends="Group">
+  <interface>
+    <field id="command" type="string" value="idle" />
+    <field id="eventPayload" type="string" alwaysNotify="true" />
+  </interface>
+  <script type="text/brightscript" uri="BridgeAnchorHost.brs" />
+  <children>
+    <BridgeAnchor id="anchor" />
+  </children>
+</component>
+""",
+    )
+    await _create_file_with_header(
+        str(root / "src" / "compiled-components" / "BridgeAnchorHost.brs"),
+        """sub init()
+    m.anchor = m.top.findNode("anchor")
+    m.top.observeField("command", "onCommandChanged")
+end sub
+
+sub onCommandChanged()
+    if m.anchor <> invalid
+        m.anchor.command = m.top.command
+    end if
+end sub
+""",
+    )
+    return True, "Generated RSG 2.0 AnchorNode bridge component."
+
+
+async def generate_rsg2_flexgrid(project_dir: str) -> Tuple[bool, str]:
+    """Generate a virtualized @roku-sdk/flex-grid 3.x catalog shelf component."""
+    root = Path(project_dir)
+    await _create_file_with_header(
+        str(root / "src" / "components" / "CatalogFlexGrid.tsx"),
+        """import { onMount } from "@roku-sdk/solid";
+import { createFlexGrid } from "@roku-sdk/flex-grid";
+
+export interface CatalogItem {
+  id: string;
+  title: string;
+  posterUrl: string;
+}
+
+export function CatalogFlexGrid() {
+  const grid = createFlexGrid({
+    itemWidth: 320,
+    itemHeight: 180,
+    rowHeight: 240,
+    numVisibleRows: 3,
+  });
+
+  onMount(() => {
+    grid.updateRows([
+      {
+        id: "featured",
+        title: "Featured",
+        items: [
+          { id: "1", title: "Sample Title One", posterUrl: "" },
+          { id: "2", title: "Sample Title Two", posterUrl: "" },
+        ],
+      },
+    ]);
+  });
+
+  return (
+    <group translation={[80, 120]}>
+      {grid.element}
+    </group>
+  );
+}
+""",
+    )
+    return True, "Generated RSG 2.0 FlexGrid 3.x starter component."
+
+
+async def generate_rsg2_focus_navigation(project_dir: str) -> Tuple[bool, str]:
+    """Generate RSG 2.0 FocusBoundary, FocusableGroup, KeyHandler, and ModalBoundary scaffolding."""
+    root = Path(project_dir)
+    await _create_file_with_header(
+        str(root / "src" / "components" / "NavigationShell.tsx"),
+        """import { createSignal } from "@roku-sdk/solid";
+import { FocusBoundary, FocusableGroup, KeyHandler, ModalBoundary } from "@roku-sdk/navigation";
+
+export function NavigationShell() {
+  const [modalOpen, setModalOpen] = createSignal(false);
+
+  return (
+    <FocusBoundary id="root-boundary">
+      <KeyHandler
+        onBack={() => {
+          if (modalOpen()) {
+            setModalOpen(false);
+            return true;
+          }
+          return false;
+        }}
+      >
+        <FocusableGroup id="primary-nav" direction="horizontal">
+          <label text="Home" translation={[80, 60]} width={220} height={48} />
+          <label text="Browse" translation={[320, 60]} width={220} height={48} />
+        </FocusableGroup>
+        {modalOpen() && (
+          <ModalBoundary id="confirm-modal">
+            <rectangle width={640} height={280} translation={[640, 400]} color="0x1C2128FF" />
+            <label text="Press Back to close" translation={[700, 520]} width={520} height={48} />
+          </ModalBoundary>
+        )}
+      </KeyHandler>
+    </FocusBoundary>
+  );
+}
+""",
+    )
+    return True, "Generated RSG 2.0 focus navigation shell."
+
+
+async def generate_rsg2_dcl_setup(project_dir: str) -> Tuple[bool, str]:
+    """Generate RSG 2.0 Dynamic Component Library (DCL) host loader and module registry opt-in."""
+    root = Path(project_dir)
+    await _create_file_with_header(
+        str(root / "src" / "dcl-loader.ts"),
+        """// Host apps loading a TypeScript DCL MUST import '@roku-sdk/rsg-ts/module-registry' in src/index.ts.
+import "@roku-sdk/rsg-ts/module-registry";
+
+export const DCL_NAMES = {
+  brightscript: "brsDCL",
+  typescript: "tsDCL",
+} as const;
+
+export function describeDclSetup(): string {
+  return "Sideload DCLs first with 'rk dev', verify with 'rk dcl ls', then launch the host app.";
+}
+""",
+    )
+    return True, "Generated RSG 2.0 DCL host setup module."
+
+
+async def generate_rsg2_test_suite(project_dir: str) -> Tuple[bool, str]:
+    """Generate an @roku-sdk/testing-library Jest component test template."""
+    root = Path(project_dir)
+    await _create_file_with_header(
+        str(root / "src" / "components" / "SampleBanner.test.tsx"),
+        """import { describe, expect, test } from "@jest/globals";
+import { render, transaction } from "@roku-sdk/testing-library";
+import { createSignal } from "@roku-sdk/solid";
+
+describe("SampleBanner", () => {
+  test("updates reactive label text inside a transaction", async () => {
+    const [title, setTitle] = createSignal("Initial");
+    const { getByTag } = await render(() => <label text={title()} />);
+
+    const label = getByTag("label");
+    expect(label.props.text).toBe("Initial");
+
+    await transaction(() => {
+      setTitle("Updated");
+    });
+    expect(label.props.text).toBe("Updated");
+  });
+});
+""",
+    )
+    return True, "Generated @roku-sdk/testing-library test suite."
 
 
 if __name__ == "__main__":

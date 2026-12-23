@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — RSG 2.0 SDK Foundation
+
+- Add RSG 2.0 SDK (Roku OS 16.0+ TypeScript/TSX on Hermes + SolidJS) project detection (`brightscript`, `rsg2`, `rsg2-hybrid`) across `engineer_bridge.py`, `roku_engineer.py`, and Engineer Workspace.
+- Expand editable workspace types (`.tsx`, `.ts`, `.mjs`, `.cjs`, `.js`, `.yaml`, `.yml`) and exclude `.roku/`, `dist-dev/`, `out/`, and `coverage/` from scanning and packaging.
+- Add offline `rsg2` and `rsg2-hybrid` channel starters and 5 RSG 2.0 integration previews (`rsg2_anchor`, `rsg2_flexgrid`, `rsg2_focus`, `rsg2_dcl`, `rsg2_test`), bringing total integrations to 12.
+- Add RSG 2.0 static/certification checks in `lint_rsg_typescript` and `validate_roku_project` (`@roku-sdk/solid` vs `solid-js`, `tsconfig.json` `types` `"node"`, `app.buildVariables` logger pitfall, FlexGrid 6-peer check, TS DCL `module-registry` check, in-app ECP ban across `.ts`/`.tsx`).
+- Add allowlisted, `execFile`-only `main/rk-runner.ts` with `.roku/rk-server.json` health probing and per-project trust gating in `engineer-service.ts`.
+- Add RSG 2.0 SDK knowledge and guardrails to Yuki (`system/system_prompt.py` and `main/engineer-agent.ts`).
+- Add `roku-sdk-tools` (`rk mcp`) coexistence detection helper in `main/mcp-clients.ts` and coexistence guidance in `packages/roku-engineer-studio-mcp`.
+
 ## 3.0.0 — 2026-10-20
 
 - Add a desktop Engineer Workspace with an independent application identity and a complete Device Lab.

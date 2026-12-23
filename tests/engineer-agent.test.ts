@@ -69,9 +69,28 @@ test('cancelled requests do not call the provider', async () => {
   await assert.rejects(runEngineerAgent({ ...base, signal: controller.signal, fetcher: async () => { throw new Error('Network must not run'); } }), /abort/i);
 });
 
+test('RSG 2.0 agent context includes guardrails and proposes rsg2_* generators', async () => {
+  const calls: any[] = [];
+  let turn = 0;
+  const result = await runEngineerAgent({
+    ...base,
+    project: { title: 'ModernRsg2', kind: 'rsg2', files: [{ path: 'src/index.ts', sha256: 'abc' }] },
+    call: async req => { calls.push(req); return { title: 'FlexGrid', changes: [{ path: 'src/components/CatalogFlexGrid.tsx', content: 'code', beforeSha256: null }] }; },
+    fetcher: async (_url, init) => {
+      const body = JSON.parse(String(init?.body));
+      assert.match(body.system, /@roku-sdk\/solid/);
+      assert.match(body.system, /RSG 2\.0/);
+      if (turn++ === 0) return response([{ type: 'tool_use', id: 'g1', name: 'propose_generator', input: { generator: 'rsg2_flexgrid' } }]);
+      return response([{ type: 'text', text: 'Proposed FlexGrid shelf.' }]);
+    },
+  });
+  assert.deepEqual(calls, [{ action: 'preview', generator: 'rsg2_flexgrid' }]);
+  assert.equal(result.proposals.length, 1);
+});
+
 test('Python child protocol handles valid JSON and engine errors', async () => {
   const engineDir = path.resolve('.');
   const status = await runEngine({ action: 'status' }, { engineDir });
-  assert.equal(status.generators.length, 7);
+  assert.equal(status.generators.length, 12);
   await assert.rejects(runEngine({ action: 'not-a-real-action', root: engineDir }, { engineDir }), /Unknown workspace action/);
 });

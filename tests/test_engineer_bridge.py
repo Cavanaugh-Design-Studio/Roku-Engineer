@@ -136,6 +136,50 @@ class WorkspaceTests(unittest.TestCase):
         self.assertTrue(parsed["ok"])
         self.assertEqual(parsed["data"]["status"], "failed")
 
+    def test_rsg2_scaffold_and_project_detection(self):
+        created = self.call("scaffold", name="ModernApp", kind="rsg2")
+        self.assertEqual(created["kind"], "rsg2")
+        self.assertTrue(created["hasRkConfig"])
+        root = Path(created["root"])
+        for rel in ("package.json", "pnpm-workspace.yaml", "tsconfig.json", "roku-config.ts", "src/index.ts", "pkg/source/Main.brs", "pkg/images/icon_focus_hd.png"):
+            self.assertTrue((root / rel).is_file(), rel)
+        self.assertTrue(any(f["path"].endswith(".tsx") for f in created["files"]))
+        val = dispatch({"action": "validate", "root": str(root)})
+        self.assertIn(val["status"], {"passed", "warnings"})
+
+    def test_rsg2_hybrid_scaffold_detection(self):
+        created = self.call("scaffold", name="HybridApp", kind="rsg2-hybrid")
+        self.assertEqual(created["kind"], "rsg2-hybrid")
+        root = Path(created["root"])
+        self.assertTrue((root / "pkg/components/LegacyBanner.xml").is_file())
+
+    def test_rsg2_lint_and_validation_catches_pitfalls(self):
+        (self.root / "manifest").unlink()
+        (self.root / "roku-config.ts").write_text('export default { app: { entryPoint: "src/index.ts", buildVariables: { __BASE_LOG_LEVEL__: "DEBUG" } } };\n', encoding="utf-8")
+        (self.root / "package.json").write_text(json.dumps({"name": "bad", "dependencies": {"@roku-sdk/flex-grid": "3.0.0"}}), encoding="utf-8")
+        (self.root / "tsconfig.json").write_text(json.dumps({"compilerOptions": {"types": ["node"]}}), encoding="utf-8")
+        (self.root / "src").mkdir()
+        (self.root / "src/App.tsx").write_text('import { createSignal } from "solid-js";\nfetch("http://192.168.1.2:8060/query/keypress/Home");\n', encoding="utf-8")
+        (self.root / ".roku").mkdir()
+        (self.root / ".roku/roku-dev-config.json").write_text('{"password":"secret"}', encoding="utf-8")
+
+        proj = self.call("project")
+        self.assertEqual(proj["kind"], "rsg2")
+        self.assertFalse(any(f["path"].startswith(".roku/") for f in proj["files"]))
+
+        val = self.call("validate")
+        self.assertEqual(val["status"], "failed")
+        for needle in ("@roku-sdk/solid", "compilerOptions.types", "@roku-sdk/flex-grid", "In-app ECP", "__BASE_LOG_LEVEL__"):
+            self.assertIn(needle, val["report"])
+
+        lint = self.call("lint", path="src/App.tsx", content='import { createSignal } from "solid-js";\n')
+        self.assertIn("@roku-sdk/solid", lint["report"])
+
+    def test_rsg2_package_requires_build_output(self):
+        created = self.call("scaffold", name="UnbuiltRsg2", kind="rsg2")
+        with self.assertRaisesRegex(ValueError, "rk build"):
+            dispatch({"action": "package", "root": created["root"]})
+
 
 if __name__ == "__main__":
     unittest.main()
