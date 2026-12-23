@@ -155,19 +155,24 @@ ROKU_CERTIFICATION_REQUIREMENTS = {
 CONTINUATION_EXIT_PHRASE = "AUTOMODE_COMPLETE"
 MAX_CONTINUATION_ITERATIONS = 25
 MAX_CONTEXT_TOKENS = (
-    1000000  # claude-sonnet5-5 supports 1M token context window (API beta)
+    1000000  # Supports 1M token context window (API beta)
 )
-MAINMODEL = os.getenv("MAINMODEL", "claude-sonnet-5-5")
-TOOLCHECKERMODEL = os.getenv("TOOLCHECKERMODEL", "claude-sonnet-5-5")
-CODEEDITORMODEL = os.getenv("CODEEDITORMODEL", "claude-sonnet-5-5")
-CODEEXECUTIONMODEL = os.getenv("CODEEXECUTIONMODEL", "claude-sonnet-5-5")
+MAINMODEL = os.getenv("MAINMODEL", "claude-opus-5-6")
+TOOLCHECKERMODEL = os.getenv("TOOLCHECKERMODEL", "claude-haiku-5-5")
+CODEEDITORMODEL = os.getenv("CODEEDITORMODEL", "claude-sonnet-5-6")
+CODEEXECUTIONMODEL = os.getenv("CODEEXECUTIONMODEL", "claude-sonnet-5-6")
 
 # Adaptive thinking effort: "high" (default, always thinks), "medium", "low" (skip simple tasks)
 # See: https://docs.anthropic.com/en/build-with-claude/adaptive-thinking
 THINKING_EFFORT = os.getenv("THINKING_EFFORT", "high")  # high | medium | low
 
-# Models that support adaptive thinking (claude-sonnet-5-5, claude-opus-5-5)
-ADAPTIVE_THINKING_MODELS = {"claude-sonnet-5-5", "claude-opus-5-5"}
+# Models that support adaptive thinking
+ADAPTIVE_THINKING_MODELS = {
+    "claude-sonnet-5-5",
+    "claude-opus-5-5",
+    "claude-sonnet-5-6",
+    "claude-opus-5-6",
+}
 
 
 def get_thinking_params(model: str, effort: str = None) -> dict:

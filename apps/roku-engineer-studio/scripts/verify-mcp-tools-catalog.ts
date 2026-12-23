@@ -102,7 +102,7 @@ let readmeStatedCounts: { total: number; handWritten: number; opBacked: number }
     while ((nm = nameRe.exec(rm[1])) !== null) readmeNames.add(nm[1]);
   }
   // The comma-separated ALL_OPS enumeration paragraph.
-  const listMatch = /Today that produces these tools[^\n]*\n\n([^\n]+)\./.exec(section);
+  const listMatch = /Today that produces these tools[^\r\n]*\r?\n\r?\n([^\r\n]+)\./.exec(section);
   if (listMatch) {
     const nameRe = /`([a-zA-Z][a-zA-Z0-9_]*)`/g;
     let nm: RegExpExecArray | null;
@@ -178,12 +178,12 @@ if (readmeStatedCounts) {
   const settingsSrc = readFileSync(settingsStringsPath, 'utf8');
   const labelByKey = new Map<string, string>();
   const catBlock = /mcpToolCategories:\s*\{([\s\S]*?)\n\s*\}/.exec(settingsSrc)?.[1] ?? '';
-  const labelRe = /^\s*([a-zA-Z]+):\s*'([^']*)'/gm;
+  const labelRe = /^\s*([a-zA-Z0-9]+):\s*'([^']*)'/gm;
   let lm: RegExpExecArray | null;
   while ((lm = labelRe.exec(catBlock)) !== null) labelByKey.set(lm[1], lm[2]);
 
   const modalGroups: Group[] = [];
-  const modalRe = /categoryKey:\s*'([a-zA-Z]+)',\s*toolNames:\s*\[([\s\S]*?)\]/g;
+  const modalRe = /categoryKey:\s*'([a-zA-Z0-9]+)',\s*toolNames:\s*\[([\s\S]*?)\]/g;
   let mm: RegExpExecArray | null;
   while ((mm = modalRe.exec(modalSrc)) !== null) {
     modalGroups.push({ label: labelByKey.get(mm[1]) ?? `<${mm[1]}: no label in settings.ts>`, names: namesIn(mm[2]) });

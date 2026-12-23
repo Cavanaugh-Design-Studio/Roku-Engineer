@@ -64,6 +64,7 @@ export const settings = {
     debugger: 'Дебагер',
     networkInspector: 'Інспектор мережі',
     actionScripts: 'Скрипти дій',
+    rsg2: 'RSG 2.0 SDK',
   },
   mcpToolDescriptions: {
     probe_bridge: 'Перевірити, чи запущений і доступний сам Roku Engineer Studio.',
@@ -117,6 +118,12 @@ export const settings = {
     get_capability_bundle: 'Єдиний пакет усіх статичних можливостей — дії, словник, шаблони, контракт авторства.',
     validate_script: 'Перевірити багатокроковий Action Script перед надсиланням у builder.',
     send_script_to_builder: 'Надіслати перевірений Action Script у Dev Studio Builder для перегляду.',
+    rsg_project_status: 'Повідомити відкритий проєкт RSG 2.0, стан встановлення/довіри rk і стан сервера rk.',
+    rsg_gen_types: 'Запустити rk gen-types для генерації декларацій .xml.d.ts для XML-компонентів.',
+    rsg_build: 'Запустити rk build (або rk dev --no-sideload) у довіреному проєкті RSG 2.0.',
+    rsg_decode_stack: 'Декодувати стек-трейс Hermes / JS до вихідних позицій TypeScript.',
+    rsg_dcl_list: 'Перелічити встановлені бібліотеки DCL (brsDCL / tsDCL) на пристрої.',
+    rsg_perfetto_capture: 'Записати обмежений трейс продуктивності Perfetto (1–60 с) на пристрої Roku OS 16.0+.',
   },
 
   // Network Inspector — status line

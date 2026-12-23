@@ -64,6 +64,7 @@ export const settings = {
     debugger: 'Debugger',
     networkInspector: 'Inspektor sieci',
     actionScripts: 'Skrypty akcji',
+    rsg2: 'RSG 2.0 SDK',
   },
   mcpToolDescriptions: {
     probe_bridge: 'Sprawdź, czy sam Roku Engineer Studio jest uruchomiony i dostępny.',
@@ -117,6 +118,12 @@ export const settings = {
     get_capability_bundle: 'Jeden pakiet ze wszystkimi statycznymi możliwościami — akcje, słownik, ustawienia domyślne, kontrakt autorski.',
     validate_script: 'Zweryfikuj wieloetapowy Action Script przed wysłaniem go do buildera.',
     send_script_to_builder: 'Wyślij zweryfikowany Action Script do Dev Studio Buildera do przeglądu.',
+    rsg_project_status: 'Zgłoś otwarty projekt RSG 2.0, stan instalacji/zaufania rk oraz stan serwera rk.',
+    rsg_gen_types: 'Uruchom rk gen-types, aby wygenerować deklaracje .xml.d.ts dla komponentów XML.',
+    rsg_build: 'Uruchom rk build (lub rk dev --no-sideload) w zaufanym projekcie RSG 2.0.',
+    rsg_decode_stack: 'Zdekoduj ślad stosu Hermes / JS do pozycji źródłowych TypeScript.',
+    rsg_dcl_list: 'Wypisz zainstalowane biblioteki DCL (brsDCL / tsDCL) na urządzeniu.',
+    rsg_perfetto_capture: 'Nagraj ograniczony ślad wydajności Perfetto (1–60 s) na urządzeniu Roku OS 16.0+.',
   },
 
   // Network Inspector — status line

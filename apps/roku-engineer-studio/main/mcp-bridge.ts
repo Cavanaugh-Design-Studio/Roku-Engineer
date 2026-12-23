@@ -2125,6 +2125,54 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
     return;
   }
 
+  if (method === 'GET' && pathname === '/rsg2/status') {
+    const { getActiveEngineerWorkspace } = require('./engineer-service');
+    const { getRkStatus } = require('./rk-runner');
+    const ws = getActiveEngineerWorkspace();
+    if (!ws.root) {
+      sendJson(res, 200, { open: false, available: false, trusted: false, pnpmAvailable: false, server: { running: false } });
+      return;
+    }
+    const status = await getRkStatus(ws.root, ws.trusted);
+    sendJson(res, 200, { open: true, root: ws.root, ...status });
+    return;
+  }
+
+  if (method === 'POST' && pathname === '/rsg2/run') {
+    const body = await readJsonLoose(req);
+    if (!send400IfJsonErr(res, body)) return;
+    const { getActiveEngineerWorkspace } = require('./engineer-service');
+    const { runRkCommand } = require('./rk-runner');
+    const ws = getActiveEngineerWorkspace();
+    if (!ws.root) {
+      sendJson(res, 400, { error: 'Open an RSG 2.0 project in Roku Engineer Studio first.' });
+      return;
+    }
+    const command = typeof body.command === 'string' ? body.command : '';
+    const allowed = new Set(['gen-types', 'build', 'dev-build', 'decode-stack', 'dcl-list', 'perfetto', 'server-status']);
+    if (!allowed.has(command)) {
+      sendJson(res, 400, { error: `Unsupported RSG 2.0 command: ${command}` });
+      return;
+    }
+    if (command !== 'server-status' && !ws.trusted) {
+      sendJson(res, 403, { error: 'Trust this RSG 2.0 project in Roku Engineer Studio before running local rk commands via MCP.' });
+      return;
+    }
+    try {
+      const result = await runRkCommand({
+        projectRoot: ws.root,
+        command: command as any,
+        stackTrace: typeof body.stackTrace === 'string' ? body.stackTrace : undefined,
+        device: typeof body.device === 'string' ? body.device : undefined,
+        durationSec: typeof body.durationSec === 'number' ? body.durationSec : undefined,
+      });
+      sendJson(res, 200, result);
+    } catch (e) {
+      sendJson(res, 500, { error: e instanceof Error ? e.message : String(e) });
+    }
+    return;
+  }
+
   if (method === 'GET' && pathname === '/network-inspector/ca-info') {
     const svc = networkInspectorService();
     const status = svc.getStatus();

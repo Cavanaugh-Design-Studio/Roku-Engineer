@@ -14,12 +14,28 @@ import { getRkStatus, runRkCommand } from './rk-runner';
 type Preferences = { model?: string; python?: string; encryptedKey?: string; recentRoot?: string; trustedRkRoots?: string[] };
 type Session = { root?: string; revision: string; artifact?: string; running?: boolean; controller?: AbortController };
 
+let activeWorkspaceAccessor: (() => { root?: string; trusted: boolean }) | null = null;
+
+/** Read-only accessor for the authenticated loopback MCP bridge. */
+export function getActiveEngineerWorkspace(): { root?: string; trusted: boolean } {
+  return activeWorkspaceAccessor ? activeWorkspaceAccessor() : { trusted: false };
+}
+
 export function registerEngineerWorkspace(): void {
   const engineDir = app.isPackaged ? path.join(process.resourcesPath, 'engine') : path.resolve(__dirname, '../..');
   const settingsFile = path.join(app.getPath('userData'), 'engineer-workspace.json');
   let preferences: Preferences = {};
   try { preferences = JSON.parse(fs.readFileSync(settingsFile, 'utf8')); } catch { /* first launch */ }
   const sessions = new Map<number, Session>();
+  activeWorkspaceAccessor = () => {
+    for (const s of sessions.values()) {
+      if (s.root) return { root: s.root, trusted: Boolean(preferences.trustedRkRoots?.includes(s.root)) };
+    }
+    if (preferences.recentRoot && fs.existsSync(preferences.recentRoot)) {
+      return { root: preferences.recentRoot, trusted: Boolean(preferences.trustedRkRoots?.includes(preferences.recentRoot)) };
+    }
+    return { trusted: false };
+  };
   const save = () => {
     fs.mkdirSync(path.dirname(settingsFile), { recursive: true });
     const temp = `${settingsFile}.${randomUUID()}.tmp`;
@@ -39,7 +55,7 @@ export function registerEngineerWorkspace(): void {
   };
   const configuration = () => ({
     hasKey: Boolean(apiKey()), encryptedStorage: safeStorage.isEncryptionAvailable() && (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text'),
-    model: preferences.model || envValues().MAINMODEL || 'claude-sonnet-5-5',
+    model: preferences.model || envValues().MAINMODEL || 'claude-opus-5-6',
     python: preferences.python || envValues().ROKU_ENGINEER_PYTHON || '',
     engineDir,
   });

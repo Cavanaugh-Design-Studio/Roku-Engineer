@@ -1858,6 +1858,100 @@ const BRIDGE_TOOLS: Tool[] = [
   }
 ];
 
+// ============================================================================
+// RSG 2.0 SDK bridge tools (delegates to Studio's allowlisted rk-runner.ts)
+// ============================================================================
+
+async function callRsg2Bridge(
+  method: 'GET' | 'POST',
+  route: string,
+  body?: Record<string, unknown>
+): Promise<ToolResult> {
+  const res = await bridgeRequest({ method, pathname: route, body });
+  if (!res.ok) {
+    return errorResult(res.error || 'RSG 2.0 bridge call failed.', { status: res.status });
+  }
+  return jsonResult(res.body);
+}
+
+const RSG2_TOOLS: Tool[] = [
+  {
+    name: 'rsg_project_status',
+    title: 'RSG 2.0 Project Status',
+    description: 'Report whether an RSG 2.0 SDK workspace is open in Roku Engineer Studio, whether @roku-sdk/tooling (rk) is installed and trusted, and whether a local .roku/rk-server.json daemon is healthy.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    handler: async () => callRsg2Bridge('GET', '/rsg2/status')
+  },
+  {
+    name: 'rsg_gen_types',
+    title: 'RSG 2.0 Generate XML Types',
+    description: 'Run `rk gen-types` in the open, trusted RSG 2.0 workspace to regenerate `.xml.d.ts` declarations for imported SceneGraph XML components.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    handler: async () => callRsg2Bridge('POST', '/rsg2/run', { command: 'gen-types' })
+  },
+  {
+    name: 'rsg_build',
+    title: 'RSG 2.0 Build',
+    description: 'Run `rk build` (or `rk dev --no-sideload` when `devBuild` is true) in the open, trusted RSG 2.0 workspace and return structured build output.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        devBuild: { type: 'boolean', description: 'When true, runs `rk dev --no-sideload` instead of `rk build`.' }
+      },
+      additionalProperties: false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    handler: async (args) => callRsg2Bridge('POST', '/rsg2/run', { command: args.devBuild === true ? 'dev-build' : 'build' })
+  },
+  {
+    name: 'rsg_decode_stack',
+    title: 'RSG 2.0 Decode Stack Trace',
+    description: 'Translate a raw Hermes / JS runtime stack trace back to TypeScript `.ts`/`.tsx` source locations using `rk decode-stack`.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        stackTrace: { type: 'string', description: 'Raw Hermes / JS runtime stack trace text (max 200 KB).' }
+      },
+      required: ['stackTrace'],
+      additionalProperties: false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    handler: async (args) => callRsg2Bridge('POST', '/rsg2/run', { command: 'decode-stack', stackTrace: args.stackTrace })
+  },
+  {
+    name: 'rsg_dcl_list',
+    title: 'RSG 2.0 List Installed DCLs',
+    description: 'List Downloadable Component Libraries (`brsDCL` / `tsDCL`) installed on the target Roku OS 16.0+ device via `rk dcl ls`.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        device: { type: 'string', description: 'Optional target device IP, name, or id.' }
+      },
+      additionalProperties: false
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    handler: async (args) => callRsg2Bridge('POST', '/rsg2/run', { command: 'dcl-list', device: args.device })
+  },
+  {
+    name: 'rsg_perfetto_capture',
+    title: 'RSG 2.0 Capture Perfetto Trace',
+    description: 'Record a bounded Perfetto performance trace (1–60 seconds) on a Roku OS 16.0+ device via `rk perfetto record`.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        device: { type: 'string', description: 'Optional target device IP, name, or id.' },
+        durationSec: { type: 'number', description: 'Capture duration in seconds (1–60, default 5).' }
+      },
+      additionalProperties: false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    handler: async (args) =>
+      callRsg2Bridge('POST', '/rsg2/run', { command: 'perfetto', device: args.device, durationSec: args.durationSec })
+  }
+];
+
 // Public registry: bespoke + auto-generated, deduped by name.
 // Op-backed tools should win when there's overlap so new catalog additions
 // propagate automatically. In practice there's no overlap today.
@@ -1869,6 +1963,7 @@ registerTools(DISCOVERY_TOOLS);
 registerTools(BRIDGE_TOOLS);
 registerTools(NETWORK_INSPECTOR_TOOLS);
 registerTools(DEBUGGER_TOOLS);
+registerTools(RSG2_TOOLS);
 registerTools(OP_BACKED_TOOLS);
 
 export const TOOLS: Tool[] = Array.from(byName.values());
@@ -1903,7 +1998,8 @@ export const TOOL_CATEGORY_GROUPS: Record<string, readonly string[]> = {
     'network_inspector_status', 'network_inspector_list_events', 'network_inspector_get_event_detail', 'network_inspector_find',
     'network_inspector_analyze', 'network_inspector_get_ca_info'
   ],
-  'Action Scripts': ['list_action_types', 'get_action_schema', 'get_capability_bundle', 'validate_script', 'send_script_to_builder']
+  'Action Scripts': ['list_action_types', 'get_action_schema', 'get_capability_bundle', 'validate_script', 'send_script_to_builder'],
+  'RSG 2.0 SDK': ['rsg_project_status', 'rsg_gen_types', 'rsg_build', 'rsg_decode_stack', 'rsg_dcl_list', 'rsg_perfetto_capture']
 };
 export const TOOL_CATEGORIES: Record<string, string> = {};
 for (const [category, names] of Object.entries(TOOL_CATEGORY_GROUPS)) {

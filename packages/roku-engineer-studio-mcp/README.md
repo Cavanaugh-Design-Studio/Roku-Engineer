@@ -145,6 +145,17 @@ Stateful and event-driven (control port 8081) — attach first, then most verbs 
 | `debugger_evaluate` | live | Run a BrightScript expression in the halted frame (REPL). |
 | `debugger_set_breakpoints`, `debugger_remove_breakpoints`, `debugger_list_breakpoints` | live | Add, remove, or list tracked breakpoints and their verified / queued state. |
 
+### RSG 2.0 SDK (hand-written, bridged to `rk-runner.ts`)
+
+| Tool | Live? | Notes |
+| --- | --- | --- |
+| `rsg_project_status` | live | Report open RSG 2.0 workspace, `rk` install/trust status, and `.roku/rk-server.json` health. |
+| `rsg_gen_types` | live | Run `rk gen-types` in the trusted workspace to generate `.xml.d.ts` declarations. |
+| `rsg_build` | live | Run `rk build` (or `rk dev --no-sideload` with `devBuild: true`) in the trusted workspace. |
+| `rsg_decode_stack` | live | Decode raw Hermes / JS runtime stack traces to TypeScript `.ts`/`.tsx` source frames. |
+| `rsg_dcl_list` | live | List installed Downloadable Component Libraries (`brsDCL` / `tsDCL`) via `rk dcl ls`. |
+| `rsg_perfetto_capture` | live | Record a bounded Perfetto trace (1–60s) on a Roku OS 16.0+ device via `rk perfetto record`. |
+
 ### Auto-generated from `roku-engineer-studio-api/lib/operations.ALL_OPS`
 
 Every entry in `ALL_OPS` is wired into the MCP catalog by `opToMcpTool` in `tools.ts`. Today that produces these tools, each with `annotations` set from the op descriptor:
@@ -323,7 +334,7 @@ Cursor caches the tool / resource / prompt list at `~/.cursor/projects/<project>
 1. **Cursor → Settings → MCP** → toggle `user-roku-engineer-studio` off, then on. Cursor respawns the child process and re-runs discovery.
 2. *Or* `rm -rf ~/.cursor/projects/<project>/mcps/user-roku-engineer-studio` and restart Cursor.
 
-After refresh you should see 51 tools (30 bespoke + 21 op-backed), 4 resources, and 3 prompts in the descriptor folder. To re-derive these counts after edits, `rg "^\s*name: '" src/tools.ts | wc -l` for bespoke tools, and `rg "^\s*id:\s*'" ../../packages/roku-engineer-studio-api/lib/operations.ts | wc -l` for op-backed tools.
+After refresh you should see 57 tools (36 bespoke + 21 op-backed), 4 resources, and 3 prompts in the descriptor folder. To re-derive these counts after edits, `rg "^\s*name: '" src/tools.ts | wc -l` for bespoke tools, and `rg "^\s*id:\s*'" ../../packages/roku-engineer-studio-api/lib/operations.ts | wc -l` for op-backed tools.
 
 ## Design background
 

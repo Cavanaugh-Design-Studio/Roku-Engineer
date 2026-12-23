@@ -11,7 +11,7 @@ This is a local development build, with separate release gates. Checks ran on Wi
 | Desktop bundle | Passed; main/preload, workers, 194 renderer modules (including `rsg2-tools-panel.js`), and shared resources compiled |
 | Desktop maintenance checks | Passed: artifact identity, remembered connections, cloud-account pruning, documentation versions, updater error classification |
 | CLI import and command help | Passed; command identity is `roku-engineer` |
-| Compiled MCP stdio | 51 tools, 4 resources, 3 prompts; Action Script validation passed; `roku-sdk-tools` coexistence guidance included |
+| Compiled MCP stdio | 57 tools (36 bespoke + 21 op-backed), 4 resources, 3 prompts; Action Script validation & RSG 2.0 SDK tool parity passed across all 6 locales |
 | Compiled HTTP relay | Health, missing-token rejection, configured-token acceptance passed; zero device commands sent |
 | Real Electron source workflow | 12 workflow checks passed; no captured renderer errors (from 2026-10-20 baseline) |
 | Unsigned Windows folder package | Built with native dependency rebuild disabled; packaged launch and channel creation checked (2026-10-20 baseline) |
@@ -29,15 +29,14 @@ Evidence is generated under `artifacts/` (ignored by Git): `studio-qa/report.jso
 
 ## Dependency gate
 
-On 2026-12-22, `npm audit --audit-level=moderate` reported 25 vulnerabilities (8 moderate, 15 high, 2 critical). Running non-breaking `npm audit fix` (commit `efefe0a`, lockfile-only) reduced this to **15 vulnerabilities (6 moderate, 8 high, 1 critical)**.
+On 2026-12-22, `npm audit --audit-level=moderate` reported 25 vulnerabilities (8 moderate, 15 high, 2 critical). Running non-breaking `npm audit fix` (commit `efefe0a`) reduced this to 15 (6 moderate, 8 high, 1 critical). On 2026-12-23, bumping `vite` to `8.4.5` and `electron-builder` to `26.18.0` eliminated the last critical finding, leaving **14 vulnerabilities (6 moderate, 8 high, 0 critical)**.
 
 Remaining advisories require breaking/override bumps or upstream releases:
 
-- `vite` (critical, `npm audit fix --force` proposes `vite@8.4.5`).
 - `minimatch` / `plist` (moderate/high, via `electron-builder`).
 - `semver` (moderate, via `electron-updater`).
 - `parse5` (high, via `babel-plugin-jsx-dom-expressions` / `jsdom`).
-- `tar` (high, still reported after non-breaking fix).
+- `tar` (high, via `app-builder-lib`).
 
 Dependency replacement / remediation and impact review remain a release gate. Re-run `npm audit` before release; counts change as advisories are published.
 

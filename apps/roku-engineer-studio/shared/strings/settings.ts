@@ -66,6 +66,7 @@ export const settings = {
     debugger: 'Debugger',
     networkInspector: 'Network Inspector',
     actionScripts: 'Action Scripts',
+    rsg2: 'RSG 2.0 SDK',
   },
   // One-line description per MCP tool for the View MCP Tools modal, keyed by the tool's literal
   // MCP name (kept as-is — those are protocol identifiers, not translatable). The descriptions
@@ -123,6 +124,12 @@ export const settings = {
     get_capability_bundle: 'Single payload of every static capability — actions, vocab, presets, authoring contract.',
     validate_script: 'Validate a multi-step Action Script before sending it to the builder.',
     send_script_to_builder: 'Drop a validated Action Script into Dev Studio Builder for review.',
+    rsg_project_status: 'Report open RSG 2.0 workspace, rk install/trust state, and rk server health.',
+    rsg_gen_types: 'Run rk gen-types to generate .xml.d.ts declarations for XML components.',
+    rsg_build: 'Run rk build (or rk dev --no-sideload) in the trusted RSG 2.0 workspace.',
+    rsg_decode_stack: 'Decode a Hermes / JS runtime stack trace back to TypeScript source frames.',
+    rsg_dcl_list: 'List installed Downloadable Component Libraries (brsDCL / tsDCL) on the device.',
+    rsg_perfetto_capture: 'Record a bounded Perfetto performance trace (1–60s) on a Roku OS 16.0+ device.',
   },
 
   // Network Inspector — status line

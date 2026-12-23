@@ -95,6 +95,10 @@ const MCP_TOOL_GROUPS: McpToolGroup[] = [
   {
     categoryKey: 'actionScripts',
     toolNames: ['list_action_types', 'get_action_schema', 'get_capability_bundle', 'validate_script', 'send_script_to_builder']
+  },
+  {
+    categoryKey: 'rsg2',
+    toolNames: ['rsg_project_status', 'rsg_gen_types', 'rsg_build', 'rsg_decode_stack', 'rsg_dcl_list', 'rsg_perfetto_capture']
   }
 ];
 
