@@ -4111,7 +4111,7 @@ def display_smart_menu():
         "[bold white]🎬 Professional Roku Channel Development Suite[/bold white]"
     )
     console.print(
-        "[dim]Powered by Claude Sonnet 4 AI • Modern BrightScript • SceneGraph[/dim]"
+        "[dim]Powered by Claude Sonnet 5 AI • Modern BrightScript • SceneGraph[/dim]"
     )
     console.print(
         "[bold cyan]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[/bold cyan]\n"

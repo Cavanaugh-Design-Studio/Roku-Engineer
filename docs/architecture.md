@@ -26,7 +26,11 @@ flowchart LR
 
 Each authoring action spawns `engineer_bridge.py` with a JSON request over stdin. Stdout contains one JSON response; optional-library output is redirected. Calls have output and time limits. A root `.venv` is detected, or the user can configure Python explicitly. Packaged applications include the Python source under `resources/engine/`; Python and dependencies remain external prerequisites.
 
-The bridge has a small action allowlist, with no shell action. Source reads/writes reject absolute or escaping paths, hidden files, unsupported types, and symlink escapes. Enumeration excludes caches and tooling folders and caps files at 2 MB, 2,000 entries, and 40 MB total. Packaging excludes hidden files, environment files, private-key formats, caches, symlinks, and previous archives.
+The bridge has a small action allowlist, with no shell action. Source reads/writes reject absolute or escaping paths, hidden files, unsupported types, and symlink escapes. Editable types cover BrightScript/XML and RSG 2.0 SDK files (`.brs`, `.bs`, `.xml`, `.ts`, `.tsx`, `.mjs`, `.cjs`, `.js`, `.yaml`, `.yml`, `.json`, `.md`, `.txt`, `.csv`). Enumeration excludes caches and tooling folders (including `.roku/`, `dist-dev/`, `out/`, `coverage/`, and `.turbo/`) and caps files at 2 MB, 2,000 entries, and 40 MB total. Packaging excludes hidden files, `.roku/` developer state, environment files, private-key formats, caches, symlinks, and previous archives. Uncompiled RSG 2.0 projects must be built with `rk build` before packaging.
+
+## RSG 2.0 SDK Tooling Runner (`main/rk-runner.ts`)
+
+For RSG 2.0 SDK (`roku-config.*` / `@roku-sdk/*`) projects, `main/rk-runner.ts` provides a strictly scoped, allowlisted `execFile` runner (`shell: false`) with no arbitrary shell execution. Supported commands are `install`, `gen-types`, `typecheck`, `test`, `build`, `dev-build`, `decode-stack`, `dcl-list`, `perfetto`, and `server-status`. Running local `node_modules/.bin/rk` or `pnpm` binaries requires explicit per-project trust stored in main-process preferences (`trustedRkRoots`). Live `rk server` instances are probed via `<project>/.roku/rk-server.json` on `127.0.0.1`.
 
 Generator previews run in temporary snapshots. Apply checks every path and expected hash before touching files, retains previous bytes in `.engineer/history/<id>/`, and replaces files atomically. A failure attempts to roll back completed writes. Recovery from retained history is manual in this version. Refresh the project after a timeout before retrying a write.
 
@@ -40,7 +44,7 @@ Requests use Anthropic's fixed HTTPS Messages API endpoint. Keys are read from t
 
 The complete device implementation is retained under `apps/` and `packages/`. The app name, user-data directory, MCP entry/executable, CLI binary, artifact names, updater repository, CA identity, and package names are independent. Existing Action Script schemas, ECP / RALE / debugger wire contracts, and `.rds-network-inspector.json` capture compatibility are retained.
 
-The MCP server targets the device lab; it does not expose workspace filesystem access or Yuki configuration. Remote, cloud, proxy, capture, and hardware paths retain separate acceptance gates.
+The MCP server targets the device lab; it does not expose workspace filesystem access or Yuki configuration. It uses the independent key `roku-engineer-studio` and coexists cleanly alongside Roku’s RSG 2.0 `roku-sdk-tools` (`rk mcp`) server (`main/mcp-clients.ts` exposes `detectRokuSdkToolsCoexistence()`). Remote, cloud, proxy, capture, and hardware paths retain separate acceptance gates.
 
 The experimental Solid renderer remains a development migration surface. `npm start` defaults to the full HTML / TypeScript application.
 

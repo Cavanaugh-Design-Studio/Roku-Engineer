@@ -2,7 +2,7 @@
 
 **Build the next thing on TV.**
 
-AI-assisted channel authoring and a complete Roku device lab in one desktop workspace. Create and edit BrightScript / SceneGraph projects, review Yuki’s proposed changes, inspect running channels, automate tests, and build sideloadable ZIPs.
+AI-assisted channel authoring and a complete Roku device lab in one desktop workspace. Create and edit BrightScript / SceneGraph **and Roku RSG 2.0 SDK (TypeScript / TSX)** projects, review Yuki’s proposed changes, inspect running channels, automate tests, and build sideloadable packages.
 
 ![Engineer Workspace](docs/images/engineer-overview.png)
 
@@ -10,19 +10,19 @@ AI-assisted channel authoring and a complete Roku device lab in one desktop work
 
 | Build | Inspect | Automate |
 | --- | --- | --- |
-| SceneGraph, content-grid, and SGDEX starters | Local discovery and device connections | Action Scripts with variables and branches |
-| Project browser, editor, command palette | Remote, app management, device queries | Builder, pause/resume/stop, run artifacts |
-| Seven integration generators and file previews | Telnet, socket debugger, RALE / App Connector | Headless `roku-engineer` CLI |
-| Yuki assistant with scoped project tools | Network inspector, traffic rules, HAR / PCAP | MCP tools for AI hosts |
-| Validation, reports, channel packaging | CPU / memory charts and screenshots | Remote labs and cloud-emulator connections |
+| SceneGraph, content-grid, SGDEX, and RSG 2.0 starters | Local discovery and device connections | Action Scripts with variables and branches |
+| Project browser, editor (`.brs`/`.xml`/`.ts`/`.tsx`/`.yaml`), command palette | Remote, app management, device queries | Builder, pause/resume/stop, run artifacts |
+| Twelve integration generators (7 BrightScript + 5 RSG 2.0) | Telnet, socket debugger, RALE / App Connector | Headless `roku-engineer` CLI |
+| Yuki assistant with scoped project tools & RSG 2.0 guardrails | Network inspector, traffic rules, HAR / PCAP | MCP tools + `roku-sdk-tools` (`rk mcp`) coexistence |
+| Validation, reports, channel packaging, allowlisted `rk` runner | Perfetto traces, DCL lists, Hermes stack decoder | Remote labs and cloud-emulator connections |
 
 ### Engineer Workspace
 
-- **Create or open a channel.** Starters include a manifest, launch loop, memory-monitor and deep-link helpers, plus generated artwork. SGDEX projects require the official SGDEX components before deployment.
-- **Edit with confidence.** Filter source files, jump with `Ctrl/Cmd+K`, and save with `Ctrl/Cmd+S`. Saves detect external changes and retain prior contents in `.engineer/history/`.
-- **Preview integrations.** Generate memory monitoring, deep linking, content feeds, RAF advertising, Roku Pay, WebSockets, and server-sent events. Review before/after files before applying changes.
-- **Work with Yuki.** Explore code, investigate issues, and prepare file-change proposals. Yuki can read source, run local checks, and preview generators; edits wait for your review.
-- **Check and package.** Export local validation reports and build ZIPs under `.engineer/artifacts/`. Environment files, hidden folders, caches, private-key formats, and symlinks are excluded.
+- **Create or open a channel.** Starters include classic BrightScript (`basic`, `grid`, `sgdex`) plus **RSG 2.0 SDK** (`rsg2`, `rsg2-hybrid` — requiring Roku OS 16.0+, Node.js 24+, and pnpm 11 for runtime builds). SGDEX projects require the official SGDEX components before deployment.
+- **Edit with confidence.** Filter source files (`.brs`, `.bs`, `.xml`, `.ts`, `.tsx`, `.mjs`, `.cjs`, `.js`, `.yaml`, `.yml`, `.json`, `.md`), jump with `Ctrl/Cmd+K`, and save with `Ctrl/Cmd+S`. Saves detect external changes and retain prior contents in `.engineer/history/`.
+- **Preview integrations.** Generate 7 BrightScript integrations (memory monitoring, deep linking, content feeds, RAF advertising, Roku Pay, WebSockets, server-sent events) and 5 RSG 2.0 integrations (AnchorNode bridge, FlexGrid 3.x shelf, focus & modal navigation, DCL host setup, Testing Library suite). Review before/after files before applying changes.
+- **Work with Yuki.** Explore code, investigate issues, and prepare file-change proposals. Yuki can read source, run local checks, and preview generators with mode-aware RSG 2.0 guardrails; edits wait for your review.
+- **Check, build, and package.** Run local BrightScript and RSG 2.0 static checks, export validation reports, trust an RSG 2.0 project for allowlisted `rk`/`pnpm` actions (`pnpm install`, `rk gen-types`, `tsc --noEmit`, `rk build`), and build ZIPs under `.engineer/artifacts/`. Hidden files, `.roku/`, environment files, caches, private-key formats, and symlinks are excluded.
 
 ### Device Lab
 
@@ -35,6 +35,7 @@ Switch from **Engineer Workspace** to **Device Lab** in the title bar:
 - RALE / App Connector calls, SceneGraph node updates, registry tools, and TrackerTask integration / export.
 - Network proxy, optional packet capture, request / response search, mock / block / throttle rules, and saved-session viewers.
 - Action Script builder / executor / library, variables and conditions, test artifacts, and PDF exports.
+- **RSG 2.0 SDK Tools (OS 16.0+)** card in Dev App: **Perfetto Trace** capture with thread track legend (`ts_event_dev`, `RenderThr:Main`, `AuxRenderThread`, `rokuos.typescript`), **DCL Libraries** listing (`rk dcl ls`), and **Decode TS Stack** for Hermes runtime stack traces.
 - Monaco BrightScript Fiddle and Roku’s official static-analysis launcher.
 
 The device lab supports six interface languages. Engineer Workspace currently uses English.
@@ -99,7 +100,7 @@ npm run roku-engineer -- device info --ip 192.168.1.42
 npm run roku-engineer -- script validate ./test-flow.json
 ```
 
-See the [device API / CLI guide](packages/roku-engineer-studio-api/README.md). Open **MCP & connections** to configure supported AI hosts; keep the app running for live device tools. The independent MCP server identity is `roku-engineer-studio`. See the [MCP guide](packages/roku-engineer-studio-mcp/README.md).
+See the [device API / CLI guide](packages/roku-engineer-studio-api/README.md). Open **MCP & connections** to configure supported AI hosts; keep the app running for live device tools. The independent MCP server identity is `roku-engineer-studio`, which coexists cleanly alongside Roku’s RSG 2.0 `roku-sdk-tools` (`rk mcp`) server. See the [MCP guide](packages/roku-engineer-studio-mcp/README.md).
 
 Run `npm run ci:remote-check`, then `npm run remote-server` for a lab relay. Configure `ROKU_ENGINEER_RELAY_TOKEN` and protected networking / TLS before exposing device control outside a trusted lab. See the [relay setup](packages/roku-engineer-studio-remote-server/README.md). Cloud-emulator workflows require your own account.
 

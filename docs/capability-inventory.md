@@ -4,11 +4,14 @@ This records implementation coverage, not universal hardware acceptance. Source 
 
 | Capability | Location | Acceptance scope |
 | --- | --- | --- |
-| SceneGraph / grid / SGDEX starters and artwork | Workspace → Create | Python and Electron tests; SGDEX library external |
-| File browser, editor, search, command palette | Workspace → Project editor | Real read/edit/save/navigation checked |
+| SceneGraph / grid / SGDEX / RSG 2.0 starters and artwork | Workspace → Create | Python and Electron tests; SGDEX & `@roku-sdk/*` external |
+| File browser, editor (`.brs`/`.xml`/`.ts`/`.tsx`/`.yaml`), command palette | Workspace → Project editor | Real read/edit/save/navigation checked |
 | Hash conflict checks and retained backups | `engineer_bridge.py` | Conflict / backup / duplicate-change tests |
-| Seven generator previews and reviewed Apply | Workspace → Integrations | Every generator checked; real Apply workflow |
-| Yuki project tools and proposals | `main/engineer-agent.ts` | Provider fixtures; live Anthropic untested |
+| Twelve generator previews (7 BrightScript + 5 RSG 2.0) | Workspace → Integrations | Every generator checked via Python preview tests |
+| RSG 2.0 static lint & validation (`@roku-sdk/solid`, `tsconfig`, FlexGrid, DCL) | `roku_engineer.py`, `engineer_bridge.py` | Unit tests covering all pitfalls and hybrid detection |
+| Allowlisted `rk` / `pnpm` runner & `.roku/rk-server.json` probe | `main/rk-runner.ts` | Loopback server & allowlist unit tests; live `rk` pending |
+| Device Lab RSG 2.0 Tools (Perfetto, DCL list, Hermes stack decode) | `renderer/components/dev-app/rsg2-tools-panel.ts` | Compiled & built; Roku OS 16.0+ hardware pending |
+| Yuki project tools, RSG 2.0 guardrails, and proposals | `main/engineer-agent.ts` | Provider fixtures; live Anthropic untested |
 | Local readiness and Markdown exports | Workspace → Readiness | Real Python checks and Electron export |
 | Channel ZIP creation | Workspace → Readiness | Archive content/exclusions and repeated hash checks |
 | Original voice / research / automode | `roku_engineer.py`, `system/` | Preserved; interactive services untested |

@@ -1,21 +1,21 @@
-# Validation record — 2026-10-20
+# Validation record — 2026-12-22
 
-This is a local development build, with separate release gates. Checks ran on Windows using Node 24.22.0, Python 3.13, and Electron 44.9.1.
+This is a local development build, with separate release gates. Checks ran on Windows using Node 24.22.0, Python 3.13.7, and Electron 44.9.1.
 
 | Check | Result |
 | --- | --- |
 | Full workspace typecheck | Passed across platform, device API, MCP, network inspector, cloud client, Electron, renderer, scripts, relay, and experimental renderer |
 | Retained device / protocol unit tests | 247 passed: API 126, network inspector 75, cloud client 46 |
-| New Python workspace tests | 12 passed |
-| New agent / Python-child tests | 8 passed |
-| Desktop bundle | Passed; main/preload, workers, 193 renderer modules, and shared resources compiled |
+| Python workspace & RSG 2.0 tests | 16 passed (includes `rsg2`/`rsg2-hybrid` scaffolds, pitfall checks, `.roku/` exclusions, and all 12 generators) |
+| Agent, Python-child & `rk-runner` TS tests | 13 passed (includes RSG 2.0 guardrails, loopback `.roku/rk-server.json` probe, allowlist enforcement) |
+| Desktop bundle | Passed; main/preload, workers, 194 renderer modules (including `rsg2-tools-panel.js`), and shared resources compiled |
 | Desktop maintenance checks | Passed: artifact identity, remembered connections, cloud-account pruning, documentation versions, updater error classification |
 | CLI import and command help | Passed; command identity is `roku-engineer` |
-| Compiled MCP stdio | 51 tools, 4 resources, 3 prompts; Action Script validation passed |
+| Compiled MCP stdio | 51 tools, 4 resources, 3 prompts; Action Script validation passed; `roku-sdk-tools` coexistence guidance included |
 | Compiled HTTP relay | Health, missing-token rejection, configured-token acceptance passed; zero device commands sent |
-| Real Electron source workflow | 12 workflow checks passed; no captured renderer errors |
-| Unsigned Windows folder package | Built with native dependency rebuild disabled; packaged launch and channel creation checked |
-| Native window controls | Six checks passed in both source and packaged app: workspace / lab maximize-restore, F11 fullscreen, and fullscreen exit by F11 or the restore button |
+| Real Electron source workflow | 12 workflow checks passed; no captured renderer errors (from 2026-10-20 baseline) |
+| Unsigned Windows folder package | Built with native dependency rebuild disabled; packaged launch and channel creation checked (2026-10-20 baseline) |
+| Native window controls | Six checks passed in both source and packaged app: workspace / lab maximize-restore, F11 fullscreen, and fullscreen exit by F11 or the restore button (2026-10-20 baseline) |
 
 The Electron workflow exercises project creation with real Python, required-field dialog Cancel, editing and backup saves, unsaved-change cancellation, generator preview / Apply, validation, report export, ZIP building, command search, Device Lab switching, and Action Scripts / Monaco Fiddle / analysis windows. Native pickers are scripted for repeatability. Screenshots were visually inspected; this does not prove native-picker interaction or device functionality.
 
@@ -29,18 +29,21 @@ Evidence is generated under `artifacts/` (ignored by Git): `studio-qa/report.jso
 
 ## Dependency gate
 
-The first imported dependency audit reported 39 entries including four critical findings. Updating Electron, Monaco, Solid, concurrently, sharp, patchable transitive packages, DOMPurify, and the Electron downloader reduced the final audit to **7 high, 0 critical, 0 moderate, 0 low**.
+On 2026-12-22, `npm audit --audit-level=moderate` reported 25 vulnerabilities (8 moderate, 15 high, 2 critical). Running non-breaking `npm audit fix` (commit `efefe0a`, lockfile-only) reduced this to **15 vulnerabilities (6 moderate, 8 high, 1 critical)**.
 
-The seven entries represent two advisory roots plus their dependent packages:
+Remaining advisories require breaking/override bumps or upstream releases:
 
-- `braces` stack-exhaustion denial of service, propagated through `micromatch`, `fast-glob`, `chokidar`, `roku-deploy`, and `brighterscript`: [GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm).
-- `node-forge` RSA PKCS#1 v1.5 signature-verification issue: [GHSA-86w9-cpqp-85rv](https://github.com/advisories/GHSA-86w9-cpqp-85rv).
+- `vite` (critical, `npm audit fix --force` proposes `vite@8.4.5`).
+- `minimatch` / `plist` (moderate/high, via `electron-builder`).
+- `semver` (moderate, via `electron-updater`).
+- `parse5` (high, via `babel-plugin-jsx-dom-expressions` / `jsdom`).
+- `tar` (high, still reported after non-breaking fix).
 
-At the time checked, npm offered no patched release for these roots (`braces` 3.0.3 and `node-forge` 1.4.0). Dependency replacement / remediation and impact review remain a release gate. This record does not claim those advisories are unexploitable. Re-run `npm audit` before release; counts can change as advisories are published.
+Dependency replacement / remediation and impact review remain a release gate. Re-run `npm audit` before release; counts change as advisories are published.
 
 ## External acceptance
 
-- A real developer-mode Roku: discovery, remote controls, screenshots, sideload / delete, performance measurements, telnet, debugger, App Connector, script execution, and multi-device relay.
+- A real developer-mode Roku (including Roku OS 16.0+ for RSG 2.0 SDK): discovery, remote controls, screenshots, sideload / delete, performance measurements, Perfetto traces, DCL lists, Hermes stack decoding, telnet, debugger, App Connector, script execution, and multi-device relay.
 - Representative firmware and generated BrightScript / SceneGraph behavior. SGDEX must be installed separately. Local heuristic checks are not official certification.
 - Live Anthropic / Tavily / voice services, model access and billing, and OS audio permissions. Agent tests use provider fixtures and do not prove live generation.
 - Installed MCP-host configuration and tool use. QA did not modify host configs.
