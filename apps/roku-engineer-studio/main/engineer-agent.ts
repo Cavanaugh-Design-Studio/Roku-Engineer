@@ -31,7 +31,7 @@ export async function runEngineerAgent(options: AgentOptions): Promise<{ text: s
     const response = await (options.fetcher ?? fetch)('https://api.anthropic.com/v1/messages', {
       method: 'POST', signal: options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(90000)]) : AbortSignal.timeout(90000),
       headers: { 'content-type': 'application/json', 'anthropic-version': '2023-06-01', 'x-api-key': options.apiKey },
-      body: JSON.stringify({ model: options.model, max_tokens: 6000, system, messages: history, tools }),
+      body: JSON.stringify({ model: options.model, max_tokens: 32000, system, messages: history, tools }),
     });
     if (!response.ok) {
       // Provider error bodies can echo request details. Surface status and request id only.

@@ -173,6 +173,7 @@ ADAPTIVE_THINKING_MODELS = {
     "claude-sonnet-5-6",
     "claude-opus-5-6",
 }
+MAX_OUTPUT_TOKENS = int(os.getenv("MAX_OUTPUT_TOKENS", "64000"))
 
 
 def get_thinking_params(model: str, effort: str = None) -> dict:
@@ -188,7 +189,7 @@ def get_thinking_params(model: str, effort: str = None) -> dict:
     Usage:
         response = client.messages.create(
             model=MAINMODEL,
-            max_tokens=8000,
+            max_tokens=MAX_OUTPUT_TOKENS,
             **get_thinking_params(MAINMODEL),
             ...
         )
@@ -707,7 +708,7 @@ async def generate_edit_instructions(
 
         response = client.messages.create(
             model=CODEEDITORMODEL,
-            max_tokens=8000,
+            max_tokens=MAX_OUTPUT_TOKENS,
             **get_thinking_params(CODEEDITORMODEL, effort="low"),
             system=[
                 {
@@ -1712,7 +1713,7 @@ async def send_to_ai_for_executing(code, execution_result):
 
         response = client.messages.create(
             model=CODEEXECUTIONMODEL,
-            max_tokens=2000,
+            max_tokens=8000,
             **get_thinking_params(CODEEXECUTIONMODEL, effort="low"),
             system=[
                 {
@@ -3633,7 +3634,7 @@ async def chat_with_yuki(
             # MAINMODEL call with prompt caching
             response = client.messages.create(
                 model=MAINMODEL,
-                max_tokens=8000,
+                max_tokens=MAX_OUTPUT_TOKENS,
                 **get_thinking_params(MAINMODEL),
                 system=[
                     {
@@ -3838,7 +3839,7 @@ async def chat_with_yuki(
         try:
             tool_response = client.messages.create(
                 model=TOOLCHECKERMODEL,
-                max_tokens=8000,
+                max_tokens=MAX_OUTPUT_TOKENS,
                 **get_thinking_params(TOOLCHECKERMODEL),
                 system=update_system_prompt(current_iteration, max_iterations),
                 messages=messages,
