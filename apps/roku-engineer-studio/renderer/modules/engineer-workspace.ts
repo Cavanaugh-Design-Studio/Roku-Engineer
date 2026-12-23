@@ -63,7 +63,7 @@ function boot(): void {
       <div class="ew-sidebar-bottom"><div class="ew-local-note"><span></span> Local workspace<small>Your files stay on your machine</small></div><button data-view="settings">${icon('settings')}Workspace settings</button><button data-action="about">${icon('code')}Credits &amp; licenses</button><div class="ew-version">CAVANAUGH DESIGN STUDIO <span>3.0</span></div></div>
     </aside>
     <div class="ew-main"><header class="ew-header"><div><span class="ew-header-brand">Workspace</span><span class="ew-slash">/</span><b id="ewViewLabel">Overview</b></div><button data-action="commands" class="ew-command-trigger" aria-label="Jump to anything">${icon('search')}<span>Jump to anything</span><kbd>Ctrl K</kbd></button><button data-action="refresh" class="ew-icon-button" title="Refresh project" aria-label="Refresh project">${icon('refresh')}</button><button data-action="toggle-yuki" id="ewYukiToggle" class="ew-assistant-toggle" aria-expanded="true" aria-controls="ewAssistant">${icon('spark')}<span>Yuki</span></button></header><main class="ew-content" id="ewContent"></main><footer class="ew-status"><span id="ewStatusText">Ready to build</span><span id="ewRuntime">Checking Python…</span></footer></div>
-    <aside class="ew-yuki" id="ewAssistant" aria-label="Yuki assistant"><header><span class="ew-yuki-icon">${icon('spark')}</span><div><b>Yuki</b><small>YOUR CHANNEL COPILOT</small></div><button class="ew-icon-button" data-action="reset-chat" title="Clear conversation" aria-label="Clear conversation">${icon('refresh')}</button><button class="ew-icon-button" data-action="toggle-yuki" title="Hide Yuki" aria-label="Hide Yuki">${icon('close')}</button></header><div id="ewChat" class="ew-chat" aria-live="polite"></div><div class="ew-chat-bottom"><div id="ewChatContext" class="ew-chat-context">No project selected</div><form id="ewChatForm"><label class="ew-sr-only" for="ewChatInput">Message Yuki</label><textarea id="ewChatInput" placeholder="What are we building?" rows="3" maxlength="32000"></textarea><div><span id="ewChatModel">Anthropic · key required</span><button type="button" id="ewCancelChat" data-action="cancel-chat" hidden>Stop</button><button type="submit" aria-label="Send message to Yuki">${icon('arrow')}</button></div></form><p>Code changes are proposed for review.<br>Only the context Yuki reads is sent to Anthropic.</p></div></aside>
+    <aside class="ew-yuki" id="ewAssistant" aria-label="Yuki assistant"><header><span class="ew-yuki-icon">${icon('spark')}</span><div><b>Yuki</b><small>YOUR CHANNEL COPILOT</small></div><button class="ew-icon-button" data-action="reset-chat" title="Clear conversation" aria-label="Clear conversation">${icon('refresh')}</button><button class="ew-icon-button" data-action="toggle-yuki" title="Hide Yuki" aria-label="Hide Yuki">${icon('close')}</button></header><div id="ewChat" class="ew-chat" aria-live="polite"></div><div id="ewChatBottom" class="ew-chat-bottom"><div id="ewChatContext" class="ew-chat-context">No project selected</div><form id="ewChatForm"><label class="ew-sr-only" for="ewChatInput">Message Yuki</label><textarea id="ewChatInput" placeholder="What are we building?" rows="3" maxlength="32000"></textarea><div><span id="ewChatModel">AI · key required</span><button type="button" id="ewCancelChat" data-action="cancel-chat" hidden>Stop</button><button type="submit" aria-label="Send message to Yuki">${icon('arrow')}</button></div></form><p>Code changes are proposed for review.<br>Only the context Yuki reads is sent to your configured provider.</p></div></aside>
     <div id="ewToast" class="ew-toast" role="status" hidden></div>
     <dialog class="ew-dialog" id="ewDialog"><div id="ewDialogContent"></div></dialog>
   `;
@@ -86,7 +86,7 @@ function boot(): void {
   let chatBusy = false;
   let report: { report: string; status: string; scope: string; at: string } | null = null;
   let lastPackage: { path: string; size: number; sha256: string } | null = null;
-  let config: { model: string; python: string; theme?: 'dark' | 'light' | 'system'; hasKey: boolean; encryptedStorage: boolean; engineDir: string } | null = null;
+  let config: { provider?: 'anthropic' | 'openai'; baseUrl?: string; workspaceId?: string; model: string; python: string; theme?: 'dark' | 'light' | 'system'; hasKey: boolean; keyOptionalLocal?: boolean; encryptedStorage: boolean; engineDir: string } | null = null;
   let messages: AgentMessage[] = [];
   let proposals: { proposal: Proposal; messageIndex: number; applied: boolean }[] = [];
   let toastTimer: ReturnType<typeof setTimeout>;
@@ -228,15 +228,23 @@ function boot(): void {
     }
   }
   function renderSettings(): void {
-    content.innerHTML = `<div class="ew-view-heading"><div><p class="ew-eyebrow">MAKE IT YOURS</p><h1>Workspace settings.</h1><p>Project tools work offline. Configure appearance, Anthropic, and Python.</p></div></div><form id="ewSettingsForm" class="ew-settings-form"><section><h2>${icon('settings')} Appearance</h2><label for="ewTheme">Color theme</label><select id="ewTheme" name="theme"><option value="dark">Dark (Studio default)</option><option value="light">Light</option><option value="system">System (Follow OS)</option></select><p>Applies immediately across Engineer Workspace, Device Lab, and auxiliary windows.</p></section><section><h2>${icon('spark')} Yuki assistant</h2><label for="ewModel">Anthropic model ID</label><input id="ewModel" name="model" required pattern="[a-zA-Z0-9_.:-]{1,120}" placeholder="Your account's model ID"><p>Use a model available to your Anthropic account. Availability and billing are managed by Anthropic.</p><label for="ewApiKey">API key <span id="ewKeyStatus"></span></label><input id="ewApiKey" name="apiKey" type="password" autocomplete="off" placeholder="Leave blank to keep the current key"><p id="ewEncryptionNote">Stored through the operating system's encrypted storage. The renderer never receives the saved key.</p><label class="ew-checkbox"><input id="ewClearKey" type="checkbox"> Remove the saved key (environment keys remain available)</label></section><section><h2>${icon('code')} Python engine</h2><label for="ewPython">Python executable</label><input id="ewPython" name="python" placeholder="Automatic (.venv, then python)"><p>Install Python and run <code>python -m pip install -r requirements.txt</code> in the engine folder. A project-local .venv is detected automatically.</p><label>Engine folder</label><code id="ewEnginePath" class="ew-engine-path"></code></section><div><button class="ew-button ew-primary" type="submit">Save settings</button><button class="ew-button" type="button" data-action="test-runtime">Test Python connection</button></div><div class="ew-disclosure">Your project is local. Chat sends messages and files Yuki reads to Anthropic. Do not put secrets in source files or chat. Existing CLI voice mode, web research, and automode remain available through <code>python roku_engineer.py</code>.</div></form>`;
+    content.innerHTML = `<div class="ew-view-heading"><div><p class="ew-eyebrow">MAKE IT YOURS</p><h1>Workspace settings.</h1><p>Project tools work offline. Configure appearance, AI provider, and Python.</p></div></div><form id="ewSettingsForm" class="ew-settings-form"><section><h2>${icon('settings')} Appearance</h2><label for="ewTheme">Color theme</label><select id="ewTheme" name="theme"><option value="dark">Dark (Studio default)</option><option value="light">Light</option><option value="system">System (Follow OS)</option></select><p>Applies immediately across Engineer Workspace, Device Lab, and auxiliary windows.</p></section><section><h2>${icon('spark')} Yuki assistant</h2><label for="ewProvider">AI Provider</label><select id="ewProvider" name="provider"><option value="anthropic">Anthropic (Native Messages API)</option><option value="openai">OpenAI-Compatible (/chat/completions)</option></select><p>Use Anthropic directly for prompt caching and adaptive thinking, or connect any OpenAI-compatible endpoint (OpenAI, OpenRouter, Gemini, Ollama, LM Studio, vLLM, or Claude SDK compat).</p><div id="ewOpenAiFields"><label for="ewBaseUrl">OpenAI-compatible Base URL</label><input id="ewBaseUrl" name="baseUrl" placeholder="https://api.openai.com/v1 or http://127.0.0.1:11434/v1"><p>Remote endpoints require <code>https://</code>; <code>http://localhost</code> and <code>http://127.0.0.1</code> are allowed for local models (no API key required locally).</p><label for="ewWorkspaceId">Workspace ID header <span>Optional</span></label><input id="ewWorkspaceId" name="workspaceId" placeholder="Optional anthropic-workspace-id for org-scoped Claude compat keys"></div><label for="ewModel">Model ID</label><input id="ewModel" name="model" required pattern="[a-zA-Z0-9_./:@-]{1,160}" placeholder="e.g. claude-opus-5-6, gpt-5, anthropic/claude-opus-5-6, qwen2.5-coder:32b"><p>Use a model ID supported by your selected provider.</p><label for="ewApiKey">API key <span id="ewKeyStatus"></span></label><input id="ewApiKey" name="apiKey" type="password" autocomplete="off" placeholder="Leave blank to keep the current key"><p id="ewEncryptionNote">Stored per provider through the operating system's encrypted storage. The renderer never receives the saved key.</p><label class="ew-checkbox"><input id="ewClearKey" type="checkbox"> Remove the saved key for the selected provider (environment keys remain available)</label></section><section><h2>${icon('code')} Python engine</h2><label for="ewPython">Python executable</label><input id="ewPython" name="python" placeholder="Automatic (.venv, then python)"><p>Install Python and run <code>python -m pip install -r requirements.txt</code> in the engine folder. A project-local .venv is detected automatically.</p><label>Engine folder</label><code id="ewEnginePath" class="ew-engine-path"></code></section><div><button class="ew-button ew-primary" type="submit">Save settings</button><button class="ew-button" type="button" data-action="test-runtime">Test Python connection</button></div><div class="ew-disclosure">Your project is local. Chat sends messages and files Yuki reads to your configured provider. Do not put secrets in source files or chat. Existing CLI voice mode, web research, and automode remain available through <code>python roku_engineer.py</code>.</div></form>`;
+    const providerSelect = content.querySelector<HTMLSelectElement>('#ewProvider')!;
+    const openAiFields = content.querySelector<HTMLElement>('#ewOpenAiFields')!;
+    const syncProviderVis = () => { openAiFields.hidden = providerSelect.value !== 'openai'; };
     if (config) {
       content.querySelector<HTMLSelectElement>('#ewTheme')!.value = config.theme ?? 'dark';
+      providerSelect.value = config.provider ?? 'anthropic';
+      content.querySelector<HTMLInputElement>('#ewBaseUrl')!.value = config.baseUrl ?? 'https://api.openai.com/v1';
+      content.querySelector<HTMLInputElement>('#ewWorkspaceId')!.value = config.workspaceId ?? '';
       content.querySelector<HTMLInputElement>('#ewModel')!.value = config.model;
       content.querySelector<HTMLInputElement>('#ewPython')!.value = config.python;
-      content.querySelector('#ewKeyStatus')!.textContent = config.hasKey ? 'Configured' : 'Not configured';
+      content.querySelector('#ewKeyStatus')!.textContent = config.keyOptionalLocal ? 'Optional (local endpoint)' : config.hasKey ? 'Configured' : 'Not configured';
       content.querySelector('#ewEnginePath')!.textContent = config.engineDir;
-      if (!config.encryptedStorage) { content.querySelector<HTMLInputElement>('#ewApiKey')!.disabled = true; content.querySelector('#ewEncryptionNote')!.textContent = 'Encrypted storage is unavailable. Set ANTHROPIC_API_KEY in your environment to enable Yuki.'; }
+      if (!config.encryptedStorage) { content.querySelector<HTMLInputElement>('#ewApiKey')!.disabled = true; content.querySelector('#ewEncryptionNote')!.textContent = 'Encrypted storage is unavailable. Set ANTHROPIC_API_KEY or OPENAI_API_KEY in your environment to enable Yuki.'; }
     }
+    syncProviderVis();
+    providerSelect.onchange = syncProviderVis;
     const themeSelect = content.querySelector<HTMLSelectElement>('#ewTheme')!;
     themeSelect.onchange = () => {
       void (async () => {
@@ -246,8 +254,19 @@ function boot(): void {
     content.querySelector<HTMLFormElement>('#ewSettingsForm')!.onsubmit = event => {
       event.preventDefault();
       const key = content.querySelector<HTMLInputElement>('#ewApiKey')!;
+      const chosenProvider = providerSelect.value as 'anthropic' | 'openai';
       void work('Saving workspace settings…', async () => {
-        config = await request({ action: 'configure', theme: themeSelect.value as 'dark' | 'light' | 'system', model: content.querySelector<HTMLInputElement>('#ewModel')!.value, python: content.querySelector<HTMLInputElement>('#ewPython')!.value, apiKey: key.value, clearKey: content.querySelector<HTMLInputElement>('#ewClearKey')!.checked });
+        config = await request({
+          action: 'configure',
+          theme: themeSelect.value as 'dark' | 'light' | 'system',
+          provider: chosenProvider,
+          baseUrl: chosenProvider === 'openai' ? content.querySelector<HTMLInputElement>('#ewBaseUrl')!.value : undefined,
+          workspaceId: chosenProvider === 'openai' ? content.querySelector<HTMLInputElement>('#ewWorkspaceId')!.value : undefined,
+          model: content.querySelector<HTMLInputElement>('#ewModel')!.value,
+          python: content.querySelector<HTMLInputElement>('#ewPython')!.value,
+          apiKey: key.value,
+          clearKey: content.querySelector<HTMLInputElement>('#ewClearKey')!.checked,
+        });
         key.value = ''; updateConfig(); renderSettings(); notify('Workspace settings saved.');
       });
     };
@@ -327,11 +346,14 @@ function boot(): void {
     });
     chat.scrollTop = chat.scrollHeight;
   }
-  function updateConfig(): void { root.querySelector('#ewChatModel')!.textContent = config?.hasKey ? config.model : 'Anthropic · configure a key'; }
+  function updateConfig(): void {
+    const badge = config?.provider === 'openai' ? 'OpenAI-compat' : 'Anthropic';
+    root.querySelector('#ewChatModel')!.textContent = config?.hasKey ? `${badge} · ${config.model}` : `${badge} · configure a key`;
+  }
   async function sendChat(): Promise<void> {
     if (busy || chatBusy) return;
     if (!project) { notify('Open a project so Yuki can work with your channel.'); return; }
-    if (!config?.hasKey) { void navigate('settings'); notify('Configure an Anthropic API key to enable Yuki.'); return; }
+    if (!config?.hasKey) { void navigate('settings'); notify('Configure an API key (or local endpoint) in Workspace Settings to enable Yuki.'); return; }
     const text = chatInput.value.trim(); if (!text) return;
     messages.push({ role: 'user', content: text }); chatInput.value = ''; renderChat();
     chatBusy = true; chatForm.classList.add('ew-chat-busy'); root.querySelector<HTMLElement>('#ewCancelChat')!.hidden = false;

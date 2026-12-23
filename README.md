@@ -87,7 +87,9 @@ The workspace detects the root `.venv`. You can also set the Python executable i
 
 ## Enable Yuki
 
-In **Workspace settings**, enter an Anthropic model ID available to your account and an API key. Saved keys use OS encrypted storage and are not returned to the renderer. Alternatively, set `ANTHROPIC_API_KEY` and `MAINMODEL` in your environment or root `.env`.
+In **Workspace settings**, select your **AI Provider** (**Anthropic (Native Messages API)** or **OpenAI-Compatible (`/chat/completions`)**), enter a model ID, and save your API key. Saved keys use OS encrypted storage per provider and are not returned to the renderer. For OpenAI-compatible endpoints (OpenAI, OpenRouter, Gemini, Claude SDK compatibility `https://api.anthropic.com/v1`, or local Ollama / LM Studio / vLLM on `http://127.0.0.1:11434/v1`), remote hosts require `https://` while `localhost` / `127.0.0.1` allow keyless local inference.
+
+Alternatively, configure `.env` using `LLM_PROVIDER` (`anthropic` or `openai`), `ANTHROPIC_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `ANTHROPIC_WORKSPACE_ID`, and `MAINMODEL` (see `example.env`).
 
 Project authoring, generators, validation, and packaging work without an AI key. Chat sends messages and files Yuki reads to Anthropic; keep credentials out of source and chat. Model availability, billing, and quota are controlled by Anthropic.
 

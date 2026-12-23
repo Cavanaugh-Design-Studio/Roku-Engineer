@@ -91,6 +91,66 @@ test('RSG 2.0 agent context includes guardrails and proposes rsg2_* generators',
   assert.equal(result.proposals.length, 1);
 });
 
+test('OpenAI-compatible provider converts tool schemas, executes tool_calls, and supports slash model IDs', async () => {
+  const calls: Record<string, unknown>[] = [];
+  let turn = 0;
+  const openAiResp = (message: Record<string, unknown>) =>
+    new Response(JSON.stringify({ choices: [{ finish_reason: 'stop', message }], usage: { prompt_tokens: 18, completion_tokens: 7 } }), { status: 200 });
+
+  const result = await runEngineerAgent({
+    ...base,
+    provider: 'openai',
+    baseUrl: 'https://openrouter.ai/api/v1/',
+    workspaceId: 'ws-test',
+    model: 'anthropic/claude-opus-5-6',
+    call: async request => { calls.push(request); return { content: 'sub Main()\nend sub', sha256: 'original' }; },
+    fetcher: async (url, init) => {
+      assert.equal(url, 'https://openrouter.ai/api/v1/chat/completions');
+      const headers = init?.headers as Record<string, string>;
+      assert.equal(headers.authorization, 'Bearer test-key-never-sent-to-provider');
+      assert.equal(headers['anthropic-workspace-id'], 'ws-test');
+      const body = JSON.parse(String(init?.body));
+      assert.equal(body.model, 'anthropic/claude-opus-5-6');
+      assert.equal(body.tools[0].type, 'function');
+      assert.equal(body.tools[0].function.name, 'read_project_file');
+      if (turn++ === 0) {
+        return openAiResp({
+          role: 'assistant',
+          content: null,
+          tool_calls: [{ id: 'tc_1', type: 'function', function: { name: 'propose_file', arguments: JSON.stringify({ path: 'source/main.brs', content: 'sub Main()\nprint "openai"\nend sub', reason: 'OpenAI proposal' }) } }],
+        });
+      }
+      assert.equal(body.messages.at(-1).role, 'tool');
+      assert.equal(body.messages.at(-1).tool_call_id, 'tc_1');
+      return openAiResp({ role: 'assistant', content: 'Review the OpenAI-compatible proposal.' });
+    },
+  });
+  assert.deepEqual(calls, [{ action: 'read', path: 'source/main.brs' }]);
+  assert.equal(result.proposals.length, 1);
+  assert.deepEqual(result.usage, { input: 36, output: 14 });
+});
+
+test('OpenAI-compatible provider allows keyless localhost Ollama and blocks plain-HTTP LAN SSRF', async () => {
+  await assert.rejects(
+    runEngineerAgent({ ...base, provider: 'openai', baseUrl: 'http://192.168.1.42:8060/v1', fetcher: async () => { throw new Error('must not run'); } }),
+    /https:\/\/|localhost/,
+  );
+  const localRes = await runEngineerAgent({
+    ...base,
+    provider: 'openai',
+    baseUrl: 'http://127.0.0.1:11434/v1',
+    apiKey: '',
+    model: 'qwen2.5-coder:32b',
+    fetcher: async (url, init) => {
+      assert.equal(url, 'http://127.0.0.1:11434/v1/chat/completions');
+      const headers = init?.headers as Record<string, string>;
+      assert.equal(headers.authorization, undefined);
+      return new Response(JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'Local response.' } }], usage: { prompt_tokens: 5, completion_tokens: 2 } }), { status: 200 });
+    },
+  });
+  assert.match(localRes.text, /Local response/);
+});
+
 test('Python child protocol handles valid JSON and engine errors', async () => {
   const engineDir = path.resolve('.');
   const status = await runEngine({ action: 'status' }, { engineDir });

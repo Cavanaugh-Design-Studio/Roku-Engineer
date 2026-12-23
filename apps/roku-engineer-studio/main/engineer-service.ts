@@ -8,11 +8,22 @@ import { parseEnv } from 'node:util';
 import { ENGINEER_CHANNEL } from '../shared/engineer';
 import type { Project, WorkspaceRequest } from '../shared/engineer';
 import { runEngine } from './engineer-runtime';
-import { runEngineerAgent } from './engineer-agent';
+import { runEngineerAgent, MODEL_ID_PATTERN, validateOpenAiBaseUrl } from './engineer-agent';
 import { getRkStatus, runRkCommand } from './rk-runner';
 import { getSavedThemeMode, setAndApplyThemeMode } from './theme';
+import type { LlmProvider } from '../shared/engineer';
 
-type Preferences = { model?: string; python?: string; encryptedKey?: string; recentRoot?: string; trustedRkRoots?: string[] };
+type Preferences = {
+  provider?: LlmProvider;
+  baseUrl?: string;
+  workspaceId?: string;
+  model?: string;
+  python?: string;
+  encryptedKey?: string;
+  encryptedOpenAiKey?: string;
+  recentRoot?: string;
+  trustedRkRoots?: string[];
+};
 type Session = { root?: string; revision: string; artifact?: string; running?: boolean; controller?: AbortController };
 
 let activeWorkspaceAccessor: (() => { root?: string; trusted: boolean }) | null = null;
@@ -48,14 +59,41 @@ export function registerEngineerWorkspace(): void {
     try { local = parseEnv(fs.readFileSync(path.join(engineDir, '.env'), 'utf8')); } catch { /* optional */ }
     return { ...local, ...process.env };
   };
+  const activeProvider = (): LlmProvider => {
+    const raw = (preferences.provider || envValues().LLM_PROVIDER || 'anthropic').toLowerCase();
+    return raw === 'openai' || raw === 'openai-compatible' ? 'openai' : 'anthropic';
+  };
+  const activeBaseUrl = (): string =>
+    (preferences.baseUrl || envValues().OPENAI_BASE_URL || envValues().LLM_BASE_URL || 'https://api.openai.com/v1').trim();
+  const activeWorkspaceId = (): string =>
+    (preferences.workspaceId || envValues().ANTHROPIC_WORKSPACE_ID || '').trim();
   const apiKey = () => {
+    const provider = activeProvider();
+    if (provider === 'openai') {
+      if (preferences.encryptedOpenAiKey && safeStorage.isEncryptionAvailable()) {
+        try { return safeStorage.decryptString(Buffer.from(preferences.encryptedOpenAiKey, 'base64')); } catch { /* fallback */ }
+      }
+      const envKey = envValues().OPENAI_API_KEY ?? envValues().LLM_API_KEY ?? '';
+      if (envKey) return envKey;
+      if (activeBaseUrl().includes('api.anthropic.com')) return envValues().ANTHROPIC_API_KEY ?? '';
+      return '';
+    }
     if (preferences.encryptedKey && safeStorage.isEncryptionAvailable()) {
       try { return safeStorage.decryptString(Buffer.from(preferences.encryptedKey, 'base64')); } catch { /* fallback to environment */ }
     }
     return envValues().ANTHROPIC_API_KEY ?? '';
   };
+  const isKeyOptionalLocal = (): boolean => {
+    if (activeProvider() !== 'openai') return false;
+    try { return validateOpenAiBaseUrl(activeBaseUrl()).isLocal; } catch { return false; }
+  };
   const configuration = () => ({
-    hasKey: Boolean(apiKey()), encryptedStorage: safeStorage.isEncryptionAvailable() && (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text'),
+    provider: activeProvider(),
+    baseUrl: activeBaseUrl(),
+    workspaceId: activeWorkspaceId(),
+    hasKey: Boolean(apiKey()) || isKeyOptionalLocal(),
+    keyOptionalLocal: isKeyOptionalLocal(),
+    encryptedStorage: safeStorage.isEncryptionAvailable() && (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text'),
     model: preferences.model || envValues().MAINMODEL || 'claude-opus-5-6',
     python: preferences.python || envValues().ROKU_ENGINEER_PYTHON || '',
     theme: getSavedThemeMode(),
@@ -87,8 +125,21 @@ export function registerEngineerWorkspace(): void {
       try {
         switch (request.action) {
           case 'configure': {
+            if (request.provider === 'anthropic' || request.provider === 'openai') {
+              preferences.provider = request.provider;
+            }
+            if (typeof request.baseUrl === 'string') {
+              if (request.baseUrl.length > 1024 || /[\r\n\0]/.test(request.baseUrl)) throw new Error('Invalid Base URL.');
+              if ((request.provider ?? activeProvider()) === 'openai' || request.baseUrl.trim()) {
+                preferences.baseUrl = validateOpenAiBaseUrl(request.baseUrl).baseUrl;
+              }
+            }
+            if (typeof request.workspaceId === 'string') {
+              if (request.workspaceId.length > 256 || /[\r\n\0]/.test(request.workspaceId)) throw new Error('Invalid Workspace ID.');
+              preferences.workspaceId = request.workspaceId.trim();
+            }
             if (typeof request.model === 'string') {
-              if (!/^[a-zA-Z0-9_.:-]{1,120}$/.test(request.model)) throw new Error('Enter a valid Anthropic model ID.');
+              if (!MODEL_ID_PATTERN.test(request.model)) throw new Error('Enter a valid model ID.');
               preferences.model = request.model;
             }
             if (typeof request.python === 'string') {
@@ -98,11 +149,17 @@ export function registerEngineerWorkspace(): void {
             if (request.theme !== undefined) {
               setAndApplyThemeMode(request.theme);
             }
-            if (request.clearKey) delete preferences.encryptedKey;
+            const targetProvider = activeProvider();
+            if (request.clearKey) {
+              if (targetProvider === 'openai') delete preferences.encryptedOpenAiKey;
+              else delete preferences.encryptedKey;
+            }
             if (request.apiKey?.trim()) {
-              if (!configuration().encryptedStorage) throw new Error('Encrypted storage is unavailable. Set ANTHROPIC_API_KEY in your environment instead.');
+              if (!configuration().encryptedStorage) throw new Error('Encrypted storage is unavailable. Set ANTHROPIC_API_KEY or OPENAI_API_KEY in your environment instead.');
               if (request.apiKey.length > 1024 || /[\r\n\0]/.test(request.apiKey)) throw new Error('Invalid API key.');
-              preferences.encryptedKey = safeStorage.encryptString(request.apiKey.trim()).toString('base64');
+              const enc = safeStorage.encryptString(request.apiKey.trim()).toString('base64');
+              if (targetProvider === 'openai') preferences.encryptedOpenAiKey = enc;
+              else preferences.encryptedKey = enc;
             }
             save(); data = configuration(); break;
           }
@@ -179,7 +236,18 @@ export function registerEngineerWorkspace(): void {
               if (!Array.isArray(request.messages) || request.messages.length > 100 || request.messages.some(m => !m || !['user', 'assistant'].includes(m.role) || typeof m.content !== 'string' || m.content.length > 32000)) throw new Error('Invalid conversation.');
               session.controller = new AbortController();
               try {
-                data = await runEngineerAgent({ apiKey: apiKey(), model: configuration().model, messages: request.messages, project: await project(session), signal: session.controller.signal, call: req => call(session!, req, session!.controller?.signal) });
+                const cfg = configuration();
+                data = await runEngineerAgent({
+                  provider: cfg.provider,
+                  baseUrl: cfg.baseUrl,
+                  workspaceId: cfg.workspaceId,
+                  apiKey: apiKey(),
+                  model: cfg.model,
+                  messages: request.messages,
+                  project: await project(session),
+                  signal: session.controller.signal,
+                  call: req => call(session!, req, session!.controller?.signal),
+                });
               } finally { session.controller = undefined; }
             } else throw new Error('Unsupported workspace action.');
           }
